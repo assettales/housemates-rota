@@ -1,0 +1,47 @@
+name: Build Android APK
+on:
+  push:
+    branches: [main]
+    paths: ["package.json","capacitor.config.json","android-extra/**",".github/workflows/android.yml","www/**"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: npm install
+      - run: npx cap add android
+      - name: Firebase config (optional)
+        env:
+          GSJ: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GSJ" ]; then echo "$GSJ" | base64 -d > android/app/google-services.json; fi
+      - run: npx cap sync android
+      - name: Decode keystore
+        env:
+          KS: ${{ secrets.KEYSTORE_B64 }}
+        run: echo "$KS" | base64 -d > "$RUNNER_TEMP/rota.jks"
+      - name: Build signed release
+        working-directory: android
+        env:
+          KSP: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease \
+            -Pandroid.injected.signing.store.file="$RUNNER_TEMP/rota.jks" \
+            -Pandroid.injected.signing.store.password="$KSP" \
+            -Pandroid.injected.signing.key.alias=rota \
+            -Pandroid.injected.signing.key.password="$KSP"
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk CleanRota.apk
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest CleanRota.apk --title "Clean Rota (latest)" --notes "Install this APK on Android."

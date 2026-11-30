@@ -1,0 +1,9 @@
+{
+  "appId": "com.housemates.rota",
+  "appName": "Clean Rota",
+  "webDir": "www",
+  "server": {
+    "url": "https://assettales.github.io/housemates-rota/",
+    "cleartext": false
+  }
+}
