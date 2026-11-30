@@ -279,7 +279,7 @@ async function doAuth(){
     busy=true;
     try{
       const cred=await createUserWithEmailAndPassword(auth,emailFor(n),pw);
-      try{const wb=writeBatch(db);wb.set(doc(db,"claims",slug(n)),{name:n,uid:cred.user.uid,createdAt:Date.now()});wb.set(doc(db,"usernames",u.toLowerCase()),{slug:slug(n),name:n,uid:cred.user.uid,createdAt:Date.now()});await wb.commit()}
+      try{const wb=writeBatch(db);wb.set(doc(db,"claims",slug(n)),{name:n,uid:cred.user.uid,createdAt:Date.now()});wb.set(doc(db,"usernames",u.toLowerCase()),{slug:slug(n),name:n,uid:cred.user.uid,createdAt:Date.now()});wb.set(doc(db,"logins",slug(n)),{username:u.toLowerCase(),uid:cred.user.uid,createdAt:Date.now()});await wb.commit()}
       catch(e){try{await deleteUser(cred.user)}catch(_){}err="That name or username was just taken. Pick another or sign in.";busy=false;render();return}
     }catch(e){
       err=e.code==="auth/email-already-in-use"?"This name already has a login. Use Sign in.":"Could not create the login: "+(e.code||e.message);
@@ -311,16 +311,17 @@ function render(){
     el.querySelector("#go").onclick=()=>{if(!busy)doAuth()};
     const pk=el.querySelector("#pick");if(pk)pk.onclick=openPicker;
     return}
-  if(me&&usernamesLoaded&&!hasUsername(me)){
+  if(me&&usernamesLoaded&&!hasUsername(me)&&!sessionStorage.getItem("skipun")){
     document.getElementById("nav").hidden=true;
-    el.innerHTML=`<h1>Welcome, ${me}</h1><div class="card"><div class="big" style="font-size:20px">Choose your username</div><div class="sub">From now on you sign in with this username and your password. 3 to 20 letters or numbers.</div><input id="un" type="text" placeholder="Username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20"><button class="pri" id="ungo">Save username</button></div>`+(err?`<p id="err">${err}</p>`:"");
+    el.innerHTML=`<h1>Welcome, ${me}</h1><div class="card"><div class="big" style="font-size:20px">Choose your username</div><div class="sub">From now on you sign in with this username and your password. 3 to 20 letters or numbers.</div><input id="un" type="text" placeholder="Username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20"><button class="pri" id="ungo">Save username</button><button id="unskip" style="margin-top:8px;background:none;color:var(--mute)">Not now</button></div>`+(err?`<p id="err">${err}</p>`:"");
+    el.querySelector("#unskip").onclick=()=>{sessionStorage.setItem("skipun","1");render()};
     el.querySelector("#ungo").onclick=async()=>{
       if(busy)return;const u=el.querySelector("#un").value.trim();err="";
       if(!userOk(u)){err="Username: 3 to 20 letters, numbers, dot, dash or underscore.";render();return}
       if(NAMES.some(x=>slug(x)===slug(u)||x.toLowerCase()===u.toLowerCase())||userTaken(u)){err="That username is taken. Pick another.";render();return}
       busy=true;
-      try{await setDoc(doc(db,"usernames",u.toLowerCase()),{slug:slug(me),name:me,uid:user.uid,createdAt:Date.now()})}
-      catch(e){err=e.code==="permission-denied"?"That username is taken. Pick another.":"Could not save: "+(e.code||e.message)}
+      try{const wb=writeBatch(db);wb.set(doc(db,"usernames",u.toLowerCase()),{slug:slug(me),name:me,uid:user.uid,createdAt:Date.now()});wb.set(doc(db,"logins",slug(me)),{username:u.toLowerCase(),uid:user.uid,createdAt:Date.now()});await wb.commit()}
+      catch(e){err=e.code==="permission-denied"?"Could not save that username (taken, or not allowed yet). Pick another or tap Not now.":"Could not save: "+(e.code||e.message)}
       busy=false;render();
     };
     return}
