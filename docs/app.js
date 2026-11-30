@@ -13,7 +13,7 @@ const todayStr=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jerusalem"}).
 const fmt=s=>{const d=dowOf(s),[y,m,dd]=s.split("-").map(Number);return `${DOW[d]} ${MONTHS[m-1].slice(0,3)} ${dd}`};
 
 const SPLASH=`<div class="splash"><img src="icon.svg?v=7" width="88" height="88" alt=""><div class="sk w60"></div><div class="sk"></div><div class="sk"></div></div>`;
-let selHours=[],asking={},dragging=false,dirty=false,swapPick="",swapMsg="",note="",peopleLoaded=false,claims={},days={},swaps=[],people={},me="",user=null,authReady=false,tab="today",viewMonth=null,err="",authMode="signin",busy=false;
+let selHours=[],asking={},dragging=false,dirty=false,swapPick="",swapMsg="",note="",peopleLoaded=false,claims={},days={},swaps=[],people={},me="",user=null,authReady=false,tab="today",viewMonth=null,err="",authMode="signin",busy=false,pickedName="";
 const emailFor=n=>slug(n)+"@cleanrota.app";
 const nameFromEmail=e=>NAMES.find(n=>slug(n)===(e||"").split("@")[0])||"";
 
@@ -228,13 +228,24 @@ function viewSettings(){
 }
 function viewAuth(){
   const pool=NAMES.filter(n=>authMode==="new"?!claims[slug(n)]:!!claims[slug(n)]);
-  const opts=`<option value="">Choose your name</option>`+pool.map(n=>`<option value="${n}">${n}</option>`).join("");
+  if(!pool.includes(pickedName))pickedName="";
   let h=`<h1>Clean Rota</h1><div class="row"><button class="${authMode==="signin"?"pri":""}" id="m1" style="flex:1">Sign in</button><button class="${authMode==="new"?"pri":""}" id="m2" style="flex:1">First time</button></div><div class="card">`;
-  h+=`<select id="an">${opts}</select>`;
+  h+=`<input type="hidden" id="an" value="${pickedName}"><button class="picker" id="pick" type="button"><span>${pickedName||"Choose your name"}</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>`;
   h+=`<input id="ap" type="password" placeholder="${authMode==="new"?"Create a password (8+ characters)":"Password"}" autocomplete="${authMode==="new"?"new-password":"current-password"}">`;
   if(authMode==="new")h+=`<input id="ap2" type="password" placeholder="Repeat password" autocomplete="new-password">`;
   h+=`<button class="pri" id="go">${authMode==="new"?"Create my login":"Sign in"}</button></div>`;
   return h;
+}
+function openPicker(){
+  const pool=NAMES.filter(n=>authMode==="new"?!claims[slug(n)]:!!claims[slug(n)]);
+  const old=document.getElementById("sheet");if(old)old.remove();
+  const o=document.createElement("div");o.id="sheet";
+  const close=()=>o.remove();
+  o.onclick=e=>{if(e.target===o)close()};
+  o.innerHTML=`<div class="panel"><div class="grab"></div><h2 style="margin:6px 0 10px;color:var(--ink)">Who are you?</h2>`+(pool.length?pool.map(n=>`<button class="nm ${n===pickedName?"on":""}" data-n="${n}"><span>${n}</span>${n===pickedName?"&#10003;":""}</button>`).join(""):`<div class="sub" style="padding:12px 4px">${authMode==="new"?"Every name already has a login. Use Sign in.":"Nobody has a login yet. Tap First time."}</div>`)+`<button class="nm" id="shx" style="justify-content:center;color:var(--mute)">Cancel</button></div>`;
+  o.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{pickedName=b.dataset.n;close();render()});
+  o.querySelector("#shx").onclick=close;
+  document.body.appendChild(o);
 }
 async function doAuth(){
   const g=id=>document.getElementById(id).value;
@@ -266,6 +277,7 @@ function render(){
     el.querySelector("#m1").onclick=()=>{authMode="signin";err="";render()};
     el.querySelector("#m2").onclick=()=>{authMode="new";err="";render()};
     el.querySelector("#go").onclick=()=>{if(!busy)doAuth()};
+    el.querySelector("#pick").onclick=openPicker;
     return}
   if(me&&peopleLoaded&&!hoursOf(people[slug(me)]||{}).length){
     document.getElementById("nav").hidden=true;

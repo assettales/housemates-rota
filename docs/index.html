@@ -63,6 +63,19 @@ button{transition:transform .08s}button:active{transform:scale(.98)}
 button.pri{box-shadow:0 6px 16px rgba(13,148,136,.25)}
 .status{border-radius:16px;padding:14px;margin:12px 0;text-align:center;font-size:24px;font-weight:800;background:#fff}
 .status.bad{color:#dc2626}.status.ok{color:#16a34a}
+[hidden]{display:none!important}
+*{-webkit-tap-highlight-color:transparent}
+button:focus,input:focus,select:focus{outline:none}
+input:focus,button:focus-visible,.picker:focus-visible{border-color:var(--acc);box-shadow:0 0 0 4px rgba(13,148,136,.22)}
+input:-webkit-autofill{-webkit-box-shadow:0 0 0 100px var(--card) inset;-webkit-text-fill-color:var(--ink)}
+.picker{display:flex;align-items:center;justify-content:space-between;text-align:left;font-weight:500}
+.picker span{color:var(--ink)}
+#sheet{position:fixed;inset:0;background:rgba(15,23,42,.42);z-index:100;display:flex;align-items:flex-end;animation:fade .15s}
+#sheet .panel{background:var(--card);width:100%;max-height:78vh;overflow:auto;border-radius:24px 24px 0 0;padding:10px 16px calc(16px + env(safe-area-inset-bottom));animation:up .2s}
+#sheet .grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 6px}
+#sheet .nm{display:flex;align-items:center;justify-content:space-between;text-align:left;background:var(--bg);border:1px solid var(--line);color:var(--ink)}
+#sheet .nm.on{border-color:var(--acc);background:var(--soft);color:var(--acc)}
+@keyframes fade{from{opacity:0}}@keyframes up{from{transform:translateY(40px);opacity:.6}}
 #err{color:var(--bad);font-size:14px}
 </style></head><body>
 <div id="app"><div class="splash"><img src="icon.svg?v=7" width="88" height="88" alt=""><div class="sk w60"></div><div class="sk"></div><div class="sk"></div></div></div>
@@ -71,5 +84,5 @@ button.pri{box-shadow:0 6px 16px rgba(13,148,136,.25)}
 if(rr){var a=document.getElementById("app");if(a)a.innerHTML='<div style="padding:30vh 20px;text-align:center"><p>Could not load the app.</p><button onclick="location.reload()" style="padding:14px 28px;font-size:16px;border-radius:14px;border:0;background:#0d9488;color:#fff">Reload</button></div>';return}
 try{sessionStorage.setItem("rr","1")}catch(e){}
 (async function(){try{var rs=await navigator.serviceWorker.getRegistrations();for(var r of rs)await r.unregister();for(var k of await caches.keys())await caches.delete(k)}catch(e){}location.replace(location.pathname+"?r="+Date.now())})()},10000)</script>
-<script type="module" src="app.js?v=8"></script>
+<script type="module" src="app.js?v=9"></script>
 </body></html>
