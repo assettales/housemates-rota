@@ -45,6 +45,18 @@ const VAPID="BFYb2nIGmmf4EDvIcDRpFN-TV0Rg8vh3J7APfOxruRKVZlKL1vNICJH6Ylq4jUkNrfw
 let pushState=localStorage.getItem("pushOn")==="1"?"on":"off";
 const b64=u=>{const p="=".repeat((4-u.length%4)%4),r=(u+p).replace(/-/g,"+").replace(/_/g,"/"),x=atob(r);return Uint8Array.from([...x].map(c=>c.charCodeAt(0)))};
 async function saveDevice(field,val){await setDoc(doc(db,"people",slug(me)),{[field]:arrayUnion(val)},{merge:true})}
+const APK_URL="https://github.com/assettales/housemates-rota/releases/download/latest/CleanRota.apk";
+let updateAvail=false;
+async function checkUpdate(){
+  const B=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Battery;
+  if(!B||!B.version)return;
+  try{
+    const mine=(await B.version()).code;
+    const r=await fetch("https://api.github.com/repos/assettales/housemates-rota/releases/tags/latest",{cache:"no-store"});
+    const m=/build=(\d+)/.exec((await r.json()).body||"");
+    if(m&&Number(m[1])>mine){updateAvail=true;render()}
+  }catch(_){}
+}
 async function askBattery(){
   const B=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Battery;
   if(!B)return;
@@ -196,7 +208,7 @@ function render(){
     el.querySelector("#push").onclick=enablePush;
     el.querySelector("#fin").onclick=()=>{localStorage.setItem("setup_"+slug(me),"1");tab="today";render()};
     return}
-  el.innerHTML=(tab==="today"?viewToday():tab==="cal"?viewCal():tab==="swaps"?viewSwaps():viewSettings())+(err?`<p id="err">${err}</p>`:"");
+  el.innerHTML=(updateAvail?`<div class="card okbox"><b>Update available</b><div class="sub">Tap to download. Android will ask you to confirm the install.</div><button class="pri" id="upd">Update the app</button></div>`:"")+(tab==="today"?viewToday():tab==="cal"?viewCal():tab==="swaps"?viewSwaps():viewSettings())+(err?`<p id="err">${err}</p>`:"");
   const nav=document.getElementById("nav");nav.hidden=false;
   const n=swaps.filter(s=>s.status==="open"&&s.date>=todayStr()&&!isDone(s.date)).length;
   nav.innerHTML=[["today","Today"],["cal","Calendar"],["swaps","Swaps"+(n?` (${n})`:"")],["set","Settings"]].map(([k,l])=>`<button class="${tab===k?"on":""}" data-tab="${k}" style="flex:1"><span class="ic">${ICON[k]}</span><span>${l}</span></button>`).join("");
@@ -220,6 +232,7 @@ function render(){
   el.querySelectorAll("[data-accept]").forEach(b=>b.onclick=()=>acceptSwap(swaps.find(s=>s.id===b.dataset.accept)));
   el.querySelectorAll("[data-cancel]").forEach(b=>b.onclick=()=>cancelSwap(swaps.find(s=>s.id===b.dataset.cancel)));
   if(q("#push"))q("#push").onclick=enablePush;
+  if(q("#upd"))q("#upd").onclick=()=>{const B=window.Capacitor.Plugins.Battery;B.openUrl({url:APK_URL}).catch(()=>{location.href=APK_URL})};
   if(q("#out"))q("#out").onclick=()=>signOut(auth);
   if(q("#hr"))q("#hr").onchange=e=>{if(!me){err="Pick your name first.";render();return}setDoc(doc(db,"people",slug(me)),{reminderHour:Number(e.target.value)},{merge:true})};
 }
@@ -234,6 +247,7 @@ document.addEventListener("click",e=>{
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 onSnapshot(collection(db,"claims"),s=>{claims={};s.forEach(d=>claims[d.id]=true);if(!user)render()},()=>{});
 let unsubs=[];
+setTimeout(checkUpdate,2000);
 onAuthStateChanged(auth,u=>{
   unsubs.forEach(f=>f());unsubs=[];user=u;me=u?nameFromEmail(u.email):"";authReady=true;days={};swaps=[];people={};peopleLoaded=false;
   render();

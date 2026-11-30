@@ -25,6 +25,9 @@ jobs:
           M=android/app/src/main/AndroidManifest.xml
           grep -q REQUEST_IGNORE_BATTERY_OPTIMIZATIONS "$M" || sed -i 's#<application#<uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />\n    <application#' "$M"
           grep -n 'BATTERY' "$M"
+          G=android/app/build.gradle
+          sed -i -E 's/versionCode [0-9]+/versionCode ${{ github.run_number }}/; s/versionName "[^"]*"/versionName "build-${{ github.run_number }}"/' "$G"
+          grep -n -E 'versionCode|versionName' "$G"
       - name: Firebase config (optional)
         env:
           GSJ: ${{ secrets.GOOGLE_SERVICES_JSON }}
@@ -51,5 +54,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp android/app/build/outputs/apk/release/app-release.apk CleanRota.apk
-          gh release delete latest --yes --cleanup-tag || true
-          gh release create latest CleanRota.apk --title "Clean Rota (latest)" --notes "Install this APK on Android."
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest CleanRota.apk --clobber
+            gh release edit latest --title "Clean Rota (latest)" --notes "Install this APK on Android. build=${{ github.run_number }}"
+          else
+            gh release create latest CleanRota.apk --title "Clean Rota (latest)" --notes "Install this APK on Android. build=${{ github.run_number }}"
+          fi

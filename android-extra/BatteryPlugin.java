@@ -21,6 +21,31 @@ public class BatteryPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void version(PluginCall call) {
+        try {
+            android.content.pm.PackageInfo pi = getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0);
+            JSObject r = new JSObject();
+            long code = android.os.Build.VERSION.SDK_INT >= 28 ? pi.getLongVersionCode() : pi.versionCode;
+            r.put("code", code);
+            call.resolve(r);
+        } catch (Exception e) {
+            call.reject("no version");
+        }
+    }
+
+    @PluginMethod
+    public void openUrl(PluginCall call) {
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(call.getString("url")));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(i);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("cannot open");
+        }
+    }
+
+    @PluginMethod
     public void request(PluginCall call) {
         try {
             PowerManager pm = (PowerManager) getContext().getSystemService(android.content.Context.POWER_SERVICE);
