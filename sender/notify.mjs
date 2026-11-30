@@ -59,6 +59,27 @@ async function sendTo(names,title,body){
   }
 }
 
+// one-shot test send (sender/oneshot.json), runs once per id
+try{
+  const fs=await import("fs");
+  if(fs.existsSync("oneshot.json")){
+    const o=JSON.parse(fs.readFileSync("oneshot.json","utf8"));
+    const k="oneshot:"+o.id;
+    if(!seen(k)){
+      const p=people[slug(o.name)];
+      const nf=p?(p.fcm||[]).length:0,nw=p?(p.webSubs||[]).length:0;
+      if(!p||(nf+nw)===0){console.log("::error::oneshot "+o.name+": no device registered (fcm "+nf+", web "+nw+")");}
+      else{
+        let ok=0,bad=[];
+        for(const t of p.fcm||[]){try{await admin.messaging().send({token:t,notification:{title:o.title,body:o.body},android:{priority:"high"}});ok++}catch(e){bad.push(e.code)}}
+        for(const s of p.webSubs||[]){try{await webpush.sendNotification(JSON.parse(s),JSON.stringify({title:o.title,body:o.body}));ok++}catch(e){bad.push(e.statusCode)}}
+        console.log("::notice::oneshot "+o.name+": sent "+ok+" of "+(nf+nw)+" devices, failures "+JSON.stringify(bad));
+        if(ok>0)await mark(k);
+      }
+    }
+  }
+}catch(e){console.log("::error::oneshot error "+e.message)}
+
 const {candle,havdalah}=await shabbat();
 const inShabbat=now>=candle&&now<havdalah;
 log("now",now.toISOString(),"today",today,"dow",dowOf(today),"candle",candle.toISOString(),"havdalah",havdalah.toISOString(),"inShabbat",inShabbat);
