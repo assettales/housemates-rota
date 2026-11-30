@@ -6,11 +6,10 @@ import {getFirestore,collection,doc,onSnapshot,setDoc,addDoc,writeBatch,arrayUni
 const cfg={apiKey:"AIzaSyDrCjDE0P4Q0jsYTr91vk9B1sjpMX9iyJ4",authDomain:"clean-rota-adira.firebaseapp.com",projectId:"clean-rota-adira",storageBucket:"clean-rota-adira.firebasestorage.app",messagingSenderId:"41349612599",appId:"1:41349612599:web:f850466111ce0463a2abb2"};
 const app=initializeApp(cfg),auth=getAuth(app),db=getFirestore(app);
 
-if(location.hash==="#zztest")NAMES.push("Zz T.");
 const DOW=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
 
-const todayStr=()=>(location.hash==="#zztest"&&localStorage.zzToday)||new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jerusalem"}).format(new Date());
+const todayStr=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jerusalem"}).format(new Date());
 const fmt=s=>{const d=dowOf(s),[y,m,dd]=s.split("-").map(Number);return `${DOW[d]} ${MONTHS[m-1].slice(0,3)} ${dd}`};
 
 let dragging=false,dirty=false,swapPick="",swapMsg="",note="",peopleLoaded=false,claims={},days={},swaps=[],people={},me="",user=null,authReady=false,tab="today",viewMonth=null,err="",authMode="signin",busy=false;
@@ -109,7 +108,7 @@ function viewCal(){
   return h;
 }
 function viewSwaps(){
-  const open=swaps.filter(s=>s.status==="open").sort((a,b)=>a.date<b.date?-1:1);
+  const open=swaps.filter(s=>s.status==="open"&&s.date>=todayStr()&&!isDone(s.date)).sort((a,b)=>a.date<b.date?-1:1);
   const my=myOpenDays();if(!swapPick||!my.includes(swapPick))swapPick=my[0]||"";
   let h=hi()+`<h1>Swaps</h1>`;
   if(note)h+=`<div class="card okbox">${note}</div>`;
@@ -193,14 +192,14 @@ function render(){
     return}
   el.innerHTML=(tab==="today"?viewToday():tab==="cal"?viewCal():tab==="swaps"?viewSwaps():viewSettings())+(err?`<p id="err">${err}</p>`:"");
   const nav=document.getElementById("nav");nav.hidden=false;
-  const n=swaps.filter(s=>s.status==="open").length;
+  const n=swaps.filter(s=>s.status==="open"&&s.date>=todayStr()&&!isDone(s.date)).length;
   nav.innerHTML=[["today","Today"],["cal","Calendar"],["swaps","Swaps"+(n?` (${n})`:"")],["set","Settings"]].map(([k,l])=>`<button class="${tab===k?"on":""}" data-tab="${k}" style="flex:1"><span class="ic">${ICON[k]}</span><span>${l}</span></button>`).join("");
   nav.querySelectorAll("button").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;err="";note="";render()});
   const q=s=>el.querySelector(s),t=todayStr();
   if(q("#slide")){
     const tr=q("#slide"),th=q("#thumb");let sx=0,max=0;
     const end=ok=>{dragging=false;if(ok){th.style.left=max+"px";tr.classList.add("full");markDone(t).catch(e=>{err="Could not save: "+e.message;dirty=false;render()})}else{th.style.transition="left .2s";th.style.left="0px";setTimeout(()=>{th.style.transition="";if(dirty){dirty=false;render()}},220)}};
-    th.addEventListener("pointerdown",e=>{dragging=true;sx=e.clientX;max=tr.clientWidth-th.clientWidth-8;th.setPointerCapture(e.pointerId)});
+    th.addEventListener("pointerdown",e=>{dragging=true;sx=e.clientX;max=tr.clientWidth-th.clientWidth-8;try{th.setPointerCapture(e.pointerId)}catch(_){}});
     th.addEventListener("pointermove",e=>{if(!dragging)return;th.style.left=Math.max(0,Math.min(max,e.clientX-sx))+"px"});
     th.addEventListener("pointerup",e=>{if(dragging)end(parseFloat(th.style.left||0)>=max*0.9)});
     th.addEventListener("pointercancel",()=>{if(dragging)end(false)});
