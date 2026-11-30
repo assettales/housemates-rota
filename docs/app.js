@@ -6,7 +6,7 @@ import {getFirestore,collection,doc,onSnapshot,setDoc,addDoc,writeBatch,arrayUni
 const cfg={apiKey:"AIzaSyDrCjDE0P4Q0jsYTr91vk9B1sjpMX9iyJ4",authDomain:"clean-rota-adira.firebaseapp.com",projectId:"clean-rota-adira",storageBucket:"clean-rota-adira.firebasestorage.app",messagingSenderId:"41349612599",appId:"1:41349612599:web:f850466111ce0463a2abb2"};
 const app=initializeApp(cfg),auth=getAuth(app),db=getFirestore(app);
 
-if(location.hash==="#zztest")NAMES.push("Zz T.");
+if(location.hash==="#zztest")NAMES.push("Zz T.","Zy U.");
 const DOW=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
 
