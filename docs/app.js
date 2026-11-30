@@ -1,5 +1,5 @@
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import {getAuth,signInAnonymously} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,deleteUser} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {getFirestore,collection,doc,onSnapshot,setDoc,addDoc,writeBatch,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const cfg={apiKey:"AIzaSyDrCjDE0P4Q0jsYTr91vk9B1sjpMX9iyJ4",authDomain:"clean-rota-adira.firebaseapp.com",projectId:"clean-rota-adira",storageBucket:"clean-rota-adira.firebasestorage.app",messagingSenderId:"41349612599",appId:"1:41349612599:web:f850466111ce0463a2abb2"};
@@ -18,7 +18,10 @@ const wi=s=>{const n=dayNum(s),d=(n+4)%7;return ((n-d)/7)*5+d};
 const todayStr=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jerusalem"}).format(new Date());
 const fmt=s=>{const d=dowOf(s),[y,m,dd]=s.split("-").map(Number);return `${DOW[d]} ${MONTHS[m-1].slice(0,3)} ${dd}`};
 
-let days={},swaps=[],people={},me=localStorage.getItem("me")||"",tab="today",viewMonth=null,err="";
+let claims={},days={},swaps=[],people={},me="",user=null,authReady=false,tab="today",viewMonth=null,err="",authMode="signin",busy=false;
+const slug=n=>n.toLowerCase().replace(/[^a-z]/g,"");
+const emailFor=n=>slug(n)+"@cleanrota.app";
+const nameFromEmail=e=>NAMES.find(n=>slug(n)===(e||"").split("@")[0])||"";
 
 function baseAssignee(s){
   const d=dowOf(s);
@@ -97,14 +100,50 @@ function viewSwaps(){
   return h;
 }
 function viewSettings(){
-  const p=people[me]||{};
-  let h=`<h1>Settings</h1><div class="card"><div class="sub">Who are you?</div><select id="who"><option value="">Choose your name</option>${NAMES.map(n=>`<option ${n===me?"selected":""}>${n}</option>`).join("")}</select></div>`;
+  const p=people[slug(me)]||{};
+  let h=`<h1>Settings</h1><div class="card"><div class="sub">Signed in as</div><div class="big">${me}</div><button id="out">Sign out</button></div>`;
   h+=`<div class="card"><div class="sub">Afternoon reminder if not done</div><select id="hr">${[17,18,19,20].map(x=>`<option value="${x}" ${(p.reminderHour||18)===x?"selected":""}>${x-12}:00 pm</option>`).join("")}</select></div>`;
   h+=`<div class="card sub">Morning reminder is at 9:30 for the person on duty. No notifications from Friday candle lighting until Shabbat ends.</div>`;
   return h;
 }
+function viewAuth(){
+  const pool=NAMES.filter(n=>authMode==="new"?!claims[slug(n)]:!!claims[slug(n)]);
+  const opts=`<option value="">Choose your name</option>`+pool.map(n=>`<option value="${n}">${n}</option>`).join("");
+  let h=`<h1>Clean Rota</h1><div class="row"><button class="${authMode==="signin"?"pri":""}" id="m1" style="flex:1">Sign in</button><button class="${authMode==="new"?"pri":""}" id="m2" style="flex:1">First time</button></div><div class="card">`;
+  h+=`<select id="an">${opts}</select>`;
+  h+=`<input id="ap" type="password" placeholder="${authMode==="new"?"Create a password (8+ characters)":"Password"}" autocomplete="${authMode==="new"?"new-password":"current-password"}">`;
+  if(authMode==="new")h+=`<input id="ap2" type="password" placeholder="Repeat password" autocomplete="new-password">`;
+  h+=`<button class="pri" id="go">${authMode==="new"?"Create my login":"Sign in"}</button></div>`;
+  return h;
+}
+async function doAuth(){
+  const g=id=>document.getElementById(id).value;
+  const n=g("an"),pw=g("ap");err="";
+  if(!n){err="Choose your name.";render();return}
+  if(pw.length<8){err="Password must be at least 8 characters.";render();return}
+  busy=true;
+  try{
+    if(authMode==="new"){
+      if(pw!==g("ap2")){err="Passwords do not match.";busy=false;render();return}
+      const cred=await createUserWithEmailAndPassword(auth,emailFor(n),pw);
+      try{await setDoc(doc(db,"claims",slug(n)),{name:n,uid:cred.user.uid,createdAt:Date.now()})}
+      catch(e){try{await deleteUser(cred.user)}catch(_){}err="That name was just taken. Pick another or sign in.";busy=false;render();return}
+    }else await signInWithEmailAndPassword(auth,emailFor(n),pw);
+  }catch(e){
+    err=e.code==="auth/email-already-in-use"?"This name already has a login. Use Sign in.":(e.code==="auth/invalid-credential"||e.code==="auth/wrong-password"||e.code==="auth/user-not-found")?"Wrong name or password.":"Could not sign in: "+(e.code||e.message);
+  }
+  busy=false;render();
+}
 function render(){
   const el=document.getElementById("app");
+  if(!authReady){el.innerHTML='<p class="sub">Loading...</p>';return}
+  if(!user){
+    document.getElementById("nav").hidden=true;
+    el.innerHTML=viewAuth()+(err?`<p id="err">${err}</p>`:"");
+    el.querySelector("#m1").onclick=()=>{authMode="signin";err="";render()};
+    el.querySelector("#m2").onclick=()=>{authMode="new";err="";render()};
+    el.querySelector("#go").onclick=()=>{if(!busy)doAuth()};
+    return}
   el.innerHTML=(tab==="today"?viewToday():tab==="cal"?viewCal():tab==="swaps"?viewSwaps():viewSettings())+(err?`<p id="err">${err}</p>`:"");
   const nav=document.getElementById("nav");nav.hidden=false;
   const n=swaps.filter(s=>s.status==="open").length;
@@ -118,15 +157,19 @@ function render(){
   if(q("#nm"))q("#nm").onclick=()=>{const [y,m]=viewMonth.split("-").map(Number);viewMonth=m===12?`${y+1}-01`:`${y}-${String(m+1).padStart(2,"0")}`;render()};
   el.querySelectorAll("[data-accept]").forEach(b=>b.onclick=()=>acceptSwap(swaps.find(s=>s.id===b.dataset.accept)));
   el.querySelectorAll("[data-cancel]").forEach(b=>b.onclick=()=>cancelSwap(swaps.find(s=>s.id===b.dataset.cancel)));
-  if(q("#who"))q("#who").onchange=e=>{me=e.target.value;localStorage.setItem("me",me);render()};
-  if(q("#hr"))q("#hr").onchange=e=>{if(!me){err="Pick your name first.";render();return}setDoc(doc(db,"people",me),{reminderHour:Number(e.target.value)},{merge:true})};
+  if(q("#out"))q("#out").onclick=()=>signOut(auth);
+  if(q("#hr"))q("#hr").onchange=e=>{if(!me){err="Pick your name first.";render();return}setDoc(doc(db,"people",slug(me)),{reminderHour:Number(e.target.value)},{merge:true})};
 }
 
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
-render();
-(async()=>{
-  try{await signInAnonymously(auth)}catch(e){err="Offline mode: could not connect ("+e.code+")";render()}
-  onSnapshot(collection(db,"days"),s=>{days={};s.forEach(d=>days[d.id]=d.data());render()},e=>{err="Cannot read data: "+e.code;render()});
-  onSnapshot(collection(db,"swaps"),s=>{swaps=s.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
-  onSnapshot(collection(db,"people"),s=>{people={};s.forEach(d=>people[d.id]=d.data());render()},()=>{});
-})();
+onSnapshot(collection(db,"claims"),s=>{claims={};s.forEach(d=>claims[d.id]=true);if(!user)render()},()=>{});
+let unsubs=[];
+onAuthStateChanged(auth,u=>{
+  unsubs.forEach(f=>f());unsubs=[];user=u;me=u?nameFromEmail(u.email):"";authReady=true;days={};swaps=[];people={};
+  render();
+  if(!u)return;
+  const bad=e=>{err="Cannot read data: "+e.code;render()};
+  unsubs.push(onSnapshot(collection(db,"days"),s=>{days={};s.forEach(d=>days[d.id]=d.data());render()},bad));
+  unsubs.push(onSnapshot(collection(db,"swaps"),s=>{swaps=s.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{}));
+  unsubs.push(onSnapshot(collection(db,"people"),s=>{people={};s.forEach(d=>people[d.id]=d.data());render()},()=>{}));
+});
