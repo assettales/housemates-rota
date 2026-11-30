@@ -2,20 +2,20 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#4f46e5">
+<meta name="theme-color" content="#0d9488">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Clean Rota">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.svg">
 <title>Clean Rota</title>
 <style>
-:root{--bg:#f4f6fb;--card:#fff;--ink:#0f172a;--mute:#64748b;--acc:#4f46e5;--accink:#fff;--ok:#16a34a;--bad:#dc2626;--line:#e2e8f0;--soft:#eef2ff;--okbg:#dcfce7;--badbg:#fee2e2}
-@media(prefers-color-scheme:dark){:root{--bg:#0b1020;--card:#151b2e;--ink:#f1f5f9;--mute:#94a3b8;--acc:#818cf8;--accink:#0b1020;--ok:#4ade80;--bad:#f87171;--line:#26304a;--soft:#1e2547;--okbg:#10361f;--badbg:#3f1519}}
+:root{--bg:#f1faf8;--card:#fff;--ink:#0f172a;--mute:#64748b;--acc:#0d9488;--accink:#fff;--ok:#16a34a;--bad:#dc2626;--line:#d7ebe7;--soft:#e3f6f2;--okbg:#dcfce7;--badbg:#fee2e2}
+@media(prefers-color-scheme:dark){:root{--bg:#0c1917;--card:#13262a;--ink:#f1f5f9;--mute:#94a3b8;--acc:#5eead4;--accink:#062b27;--ok:#4ade80;--bad:#f87171;--line:#24403f;--soft:#173532;--okbg:#10361f;--badbg:#3f1519}}
 *{box-sizing:border-box}html,body{margin:0;padding:0;max-width:100%;overflow-x:hidden}
 body{font:16px/1.45 -apple-system,system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);padding:env(safe-area-inset-top) 14px 96px}
 h1{font-size:24px;margin:10px 0 10px;letter-spacing:-.3px}h2{font-size:17px;margin:20px 0 8px;color:var(--mute);font-weight:600}
 .hi{margin-top:12px;font-size:14px;color:var(--mute)}.hi b{color:var(--acc)}
-.card{background:var(--card);border-radius:20px;padding:18px;margin:12px 0;box-shadow:0 2px 10px rgba(15,23,42,.06);border:1px solid var(--line)}
+.card{background:var(--card);border-radius:20px;padding:18px;margin:12px 0;box-shadow:0 2px 12px rgba(13,148,136,.08);border:1px solid var(--line)}
 .card.me{border-color:var(--acc);background:var(--soft)}.okbox{background:var(--okbg);border-color:var(--ok);color:var(--ink)}
 .big{font-size:26px;font-weight:700;margin:2px 0}.sub{color:var(--mute);font-size:14px}
 button,select{font:inherit;font-weight:600;min-height:50px;border-radius:14px;border:1px solid var(--line);padding:12px 16px;width:100%;margin:6px 0;background:var(--card);color:var(--ink)}
@@ -42,25 +42,25 @@ input{font:inherit;width:100%;min-height:50px;border-radius:14px;border:1px soli
 .cell.mine b{color:var(--acc)}.cell.mine{border-color:var(--acc)}.cell.mine.done{border-color:var(--ok)}
 .bar{height:10px;border-radius:5px;background:var(--line);margin:10px 0 4px;overflow:hidden}.bar div{height:100%;background:var(--acc);transition:width .2s}
 .splash{display:flex;flex-direction:column;align-items:center;gap:14px;padding-top:18vh}
-.splash img{border-radius:22px;box-shadow:0 8px 24px rgba(79,70,229,.3)}
+.splash img{border-radius:22px;box-shadow:0 8px 24px rgba(13,148,136,.25)}
 .sk{width:100%;height:64px;border-radius:18px;background:var(--line);animation:pulse 1.2s ease-in-out infinite}.sk.w60{width:60%;height:22px;border-radius:11px}
 @keyframes pulse{50%{opacity:.45}}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 .chip{width:auto;margin:0;min-height:44px;padding:8px 16px;border-radius:99px;font-size:15px;background:var(--card)}
 .chip.on{background:var(--acc);color:var(--accink);border-color:var(--acc)}
 .dayrow{padding:10px 0;border-top:1px solid var(--line)}
-.hero{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;border:0;box-shadow:0 10px 28px rgba(79,70,229,.35)}
+.hero{background:linear-gradient(135deg,#0d9488,#2b8ad6);color:#fff;border:0;box-shadow:0 10px 28px rgba(13,148,136,.28)}
 .hero .sub{color:rgba(255,255,255,.82)}.hero .big{color:#fff}
 .hero .ghost{color:#fff;border-color:rgba(255,255,255,.7)}
 .hero .slide{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.6)}.hero .slabel{color:#fff}
-.hero .thumb{background:#fff;color:#4f46e5}.hero .slide.full{background:#fff}.hero .slide.full .slabel{color:#4f46e5}
+.hero .thumb{background:#fff;color:#0d9488}.hero .slide.full{background:#fff}.hero .slide.full .slabel{color:#0d9488}
 .hero .cheer{background:rgba(255,255,255,.2);color:#fff}
 .hero button.sm{background:rgba(255,255,255,.2);color:#fff;border-color:rgba(255,255,255,.5)}
 .hero button:disabled{background:rgba(255,255,255,.18);color:#fff;border-color:transparent}
 .hero .pill.ok,.hero .pill.bad{background:#fff}
 .nav{border-radius:22px 22px 0 0;box-shadow:0 -6px 24px rgba(15,23,42,.08)}
 button{transition:transform .08s}button:active{transform:scale(.98)}
-button.pri{box-shadow:0 6px 16px rgba(79,70,229,.28)}
+button.pri{box-shadow:0 6px 16px rgba(13,148,136,.25)}
 .status{border-radius:16px;padding:14px;margin:12px 0;text-align:center;font-size:24px;font-weight:800;background:#fff}
 .status.bad{color:#dc2626}.status.ok{color:#16a34a}
 #err{color:var(--bad);font-size:14px}
