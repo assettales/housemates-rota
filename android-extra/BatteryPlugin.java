@@ -136,8 +136,12 @@ public class BatteryPlugin extends Plugin {
                 return;
             }
             Intent i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getContext().getPackageName()));
-            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            getContext().startActivity(i);
+            if (getActivity() != null) {
+                getActivity().startActivity(i);
+            } else {
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(i);
+            }
             call.resolve();
         } catch (Exception e) {
             open(call);

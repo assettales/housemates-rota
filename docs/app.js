@@ -7,9 +7,10 @@ const cfg={apiKey:"AIzaSyDrCjDE0P4Q0jsYTr91vk9B1sjpMX9iyJ4",authDomain:"clean-ro
 const app=initializeApp(cfg),auth=getAuth(app),db=getFirestore(app);
 
 const DOW=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+if(location.hash==="#zztest")NAMES.push("Zz T.");
 const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
 
-const todayStr=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jerusalem"}).format(new Date());
+const todayStr=()=>(location.hash==="#zztest"&&localStorage.zzToday)||new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jerusalem"}).format(new Date());
 const fmt=s=>{const d=dowOf(s),[y,m,dd]=s.split("-").map(Number);return `${DOW[d]} ${MONTHS[m-1].slice(0,3)} ${dd}`};
 
 const SPLASH=`<div class="splash"><img src="icon.svg?v=7" width="88" height="88" alt=""><div class="sk w60"></div><div class="sk"></div><div class="sk"></div></div>`;
@@ -152,7 +153,7 @@ function viewToday(){
     if(k==="single"&&sf&&sf!==who)h+=`<div class="sub">&#8644; swapped from ${full(sf)}</div>`;
     if(mine)h+=`<div class="sub">That's you.</div>`;
     if(done&&days[t].doneBy===me)h+=`<div class="cheer">&#127881; Congratulations, thank you!</div>`;
-    h+=done?`<div class="status ok">Done by ${full(days[t].doneBy)}</div>`:`<div class="status bad">Not done yet</div>`;
+    h+=done?(days[t].doneBy===me?`<div class="status ok">&#10003; ${full(me)} cleaned today</div>`:`<div class="status ok">Done by ${full(days[t].doneBy)}</div>`):`<div class="status bad">Not done yet</div>`;
     if(done&&k==="single"&&days[t].doneBy!==who)h+=`<div class="sub">Scheduled: ${full(who)}</div>`;
     if(done)h+=(k==="everyone"||mine||days[t].doneBy===me)?`<button class="sm" id="undo">Undo</button>`:"";
     else if(k==="everyone"||mine)h+=`<div class="slide" id="slide"><div class="slabel">Slide to ${k==="everyone"?"say you cleaned":"mark done"}</div><div class="thumb" id="thumb">&#10140;</div></div>`;
@@ -181,7 +182,12 @@ function viewCal(){
     const cls=["cell",s===t?"today":"",done?"done":"",(past&&!done&&k!=="shabbat")?"miss":"",k==="shabbat"?"off":"",(k==="single"&&assignee(s)===me)?"mine":""].join(" ");
     h+=`<div class="cell ${cls}"><b>${d}</b>${label}${done?"<br>done"+by:""}</div>`;
   }
-  h+=`</div><p class="sub">Green = done. Red = missed. &#8644; = swapped. Shabbat evening: everyone cleans.</p>`;
+  h+=`</div>`;
+  const mine=[];for(let i=0;i<=60&&mine.length<4;i++){const s2=fromNum(dayNum(t)+i);if(kind(s2)==="single"&&assignee(s2)===me&&!isDone(s2))mine.push(s2)}
+  h+=`<div class="card"><div class="big" style="font-size:18px">Your next clean days</div>`+(mine.length?mine.map(x=>`<div class="dayrow row"><span>${fmt(x)}</span><b>${x===t?"Today":(dayNum(x)-dayNum(t))+" days"}</b></div>`).join(""):`<div class="sub">Nothing coming up in the next 2 months.</div>`)+`</div>`;
+  const nx=fromNum(dayNum(t)+1),kn=kind(nx);
+  h+=`<div class="card"><div class="sub">Tomorrow, ${fmt(nx)}</div><div class="big" style="font-size:18px">${kn==="single"?(assignee(nx)===me?"You":full(assignee(nx))):kn==="everyone"?"Everyone cleans":"Shabbat. Everyone cleans after it ends"}</div></div>`;
+  h+=`<div class="card"><div class="sub"><span class="pill ok">Green</span> done &nbsp; <span class="pill bad">Red</span> missed &nbsp; &#8644; swapped<br>Friday: everyone cleans. Motzaei Shabbat: everyone cleans.</div></div>`;
   return h;
 }
 function viewSwaps(){
@@ -211,7 +217,7 @@ function viewSwaps(){
 }
 const isAndroid=/Android/i.test(navigator.userAgent);
 const nativeBattery=()=>window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Battery;
-const batteryHelp=()=>`<div class="card"><div class="big" style="font-size:18px">Keep reminders reliable</div><div class="sub">Android can put the app to sleep and block notifications.</div><button class="pri" id="batt">Allow background running</button><div class="sub" id="battmsg"></div><div class="sub" style="margin-top:8px">If that does not open, do it by hand:</div><ol class="steps"><li>Press and hold the Clean Rota icon, tap <b>App info</b>.</li><li>Tap <b>Battery</b>.</li><li>Choose <b>Unrestricted</b> (on some phones: <b>Don't optimize</b> or <b>No restrictions</b>).</li><li>On Xiaomi, Oppo, Huawei or OnePlus also turn on <b>Autostart</b>.</li></ol></div>`;
+const batteryHelp=()=>`<div class="card"><div class="big" style="font-size:18px">Keep reminders reliable</div><div class="sub">Android can put the app to sleep and block notifications.</div><div class="status" id="battstat" style="font-size:18px">Checking...</div><button class="pri" id="batt">Allow background running</button><button id="battopen">Open battery settings</button><div class="sub" id="battmsg"></div><div class="sub" style="margin-top:8px">If that does not open, do it by hand:</div><ol class="steps"><li>Press and hold the Clean Rota icon, tap <b>App info</b>.</li><li>Tap <b>Battery</b>.</li><li>Choose <b>Unrestricted</b> (on some phones: <b>Don't optimize</b> or <b>No restrictions</b>).</li><li>On Xiaomi, Oppo, Huawei or OnePlus also turn on <b>Autostart</b>.</li></ol></div>`;
 function viewSettings(){
   const p=people[slug(me)]||{};
   let h=hi()+`<h1>Settings</h1><div class="card"><div class="sub">Signed in as</div><div class="big">${me}</div><button id="out">Sign out</button></div>`;
@@ -297,6 +303,7 @@ function render(){
   if(q("#nm"))q("#nm").onclick=()=>{const [y,m]=viewMonth.split("-").map(Number);viewMonth=m===12?`${y+1}-01`:`${y}-${String(m+1).padStart(2,"0")}`;render()};
   el.querySelectorAll("[data-accept]").forEach(b=>b.onclick=()=>acceptSwap(swaps.find(s=>s.id===b.dataset.accept)));
   el.querySelectorAll("[data-cancel]").forEach(b=>b.onclick=()=>cancelSwap(swaps.find(s=>s.id===b.dataset.cancel)));
+  if(q("#battstat"))battRefresh();
   if(q("#push"))q("#push").onclick=enablePush;
   if(q("#upd"))q("#upd").onclick=doUpdate;
   if(q("#out"))q("#out").onclick=()=>signOut(auth);
@@ -305,20 +312,28 @@ function render(){
   el.querySelectorAll(".chips [data-hall]").forEach(b=>b.onclick=()=>{const cur=hoursOf(people[slug(me)]||{});togg(cur.length===HOURS.length?[HOURS[2]]:HOURS)});
 }
 
+async function battRefresh(){
+  const el=document.getElementById("battstat");if(!el)return;
+  const B=nat();if(!B||!B.status){el.textContent="Update the app to check this";return}
+  try{const r=await B.status();el.textContent=r.unrestricted?"Background running: ON":"Background running: OFF";el.className="status "+(r.unrestricted?"ok":"bad")}catch(e){el.textContent="Could not check"}
+}
 document.addEventListener("click",async e=>{
+  const bo=e.target.closest&&e.target.closest("#battopen");
+  if(bo){const m=document.getElementById("battmsg");try{await nat().open();if(m)m.textContent="Find Clean Rota, then choose Unrestricted or Don't optimize. Come back here after."}catch(x){if(m)m.textContent="Could not open settings. Use the steps below."}return}
   const b=e.target.closest&&e.target.closest("#batt");if(!b)return;
   const m=document.getElementById("battmsg");const say=t=>{if(m)m.textContent=t};
   const r=await askBattery(true);
   if(r==="old")say("This installed app is too old to show the permission. Install the latest APK, or follow the steps below.");
   else if(r==="ok")say("Already allowed. Nothing to do.");
   else if(r.startsWith("err"))say("Could not open it ("+r.slice(4)+"). Follow the steps below.");
-  else say("If no dialog appeared, follow the steps below.");
+  else say("Tap Allow in the dialog. If nothing opened, tap Open battery settings.");
+  setTimeout(battRefresh,1500);
 });
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 onSnapshot(collection(db,"claims"),s=>{claims={};s.forEach(d=>claims[d.id]=true);if(!user)render()},()=>{});
 let unsubs=[];
 let hiddenAt=0;
-document.addEventListener("visibilitychange",()=>{if(document.hidden){hiddenAt=Date.now();tab="today";err="";note=""}else if(user)render()});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){hiddenAt=Date.now();tab="today";err="";note=""}else if(user){render();setTimeout(battRefresh,300)}});
 window.addEventListener("pagehide",()=>{tab="today"});
 setTimeout(checkUpdate,2000);
 setTimeout(()=>{if(me)reportApp()},6000);
