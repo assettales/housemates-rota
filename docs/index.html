@@ -15,7 +15,7 @@
 body{font:16px/1.45 -apple-system,system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);padding:env(safe-area-inset-top) 14px 96px}
 h1{font-size:24px;margin:10px 0 10px;letter-spacing:-.3px}h2{font-size:17px;margin:20px 0 8px;color:var(--mute);font-weight:600}
 .hi{margin-top:12px;font-size:14px;color:var(--mute)}.hi b{color:var(--acc)}
-.card{background:var(--card);border-radius:18px;padding:16px;margin:10px 0;box-shadow:0 1px 3px rgba(15,23,42,.08);border:1px solid var(--line)}
+.card{background:var(--card);border-radius:20px;padding:18px;margin:12px 0;box-shadow:0 2px 10px rgba(15,23,42,.06);border:1px solid var(--line)}
 .card.me{border-color:var(--acc);background:var(--soft)}.okbox{background:var(--okbg);border-color:var(--ok);color:var(--ink)}
 .big{font-size:26px;font-weight:700;margin:2px 0}.sub{color:var(--mute);font-size:14px}
 button,select{font:inherit;font-weight:600;min-height:50px;border-radius:14px;border:1px solid var(--line);padding:12px 16px;width:100%;margin:6px 0;background:var(--card);color:var(--ink)}
@@ -41,9 +41,29 @@ input{font:inherit;width:100%;min-height:50px;border-radius:14px;border:1px soli
 .nav button{display:flex;flex-direction:column;align-items:center;gap:2px;justify-content:center}.nav .ic{display:flex}
 .cell.mine b{color:var(--acc)}.cell.mine{border-color:var(--acc)}.cell.mine.done{border-color:var(--ok)}
 .bar{height:10px;border-radius:5px;background:var(--line);margin:10px 0 4px;overflow:hidden}.bar div{height:100%;background:var(--acc);transition:width .2s}
+.splash{display:flex;flex-direction:column;align-items:center;gap:14px;padding-top:18vh}
+.splash img{border-radius:22px;box-shadow:0 8px 24px rgba(79,70,229,.3)}
+.sk{width:100%;height:64px;border-radius:18px;background:var(--line);animation:pulse 1.2s ease-in-out infinite}.sk.w60{width:60%;height:22px;border-radius:11px}
+@keyframes pulse{50%{opacity:.45}}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chip{width:auto;margin:0;min-height:44px;padding:8px 16px;border-radius:99px;font-size:15px;background:var(--card)}
+.chip.on{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+.dayrow{padding:10px 0;border-top:1px solid var(--line)}
+.hero{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;border:0;box-shadow:0 10px 28px rgba(79,70,229,.35)}
+.hero .sub{color:rgba(255,255,255,.82)}.hero .big{color:#fff}
+.hero .ghost{color:#fff;border-color:rgba(255,255,255,.7)}
+.hero .slide{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.6)}.hero .slabel{color:#fff}
+.hero .thumb{background:#fff;color:#4f46e5}.hero .slide.full{background:#fff}.hero .slide.full .slabel{color:#4f46e5}
+.hero .cheer{background:rgba(255,255,255,.2);color:#fff}
+.hero button.sm{background:rgba(255,255,255,.2);color:#fff;border-color:rgba(255,255,255,.5)}
+.hero button:disabled{background:rgba(255,255,255,.18);color:#fff;border-color:transparent}
+.hero .pill.ok,.hero .pill.bad{background:#fff}
+.nav{border-radius:22px 22px 0 0;box-shadow:0 -6px 24px rgba(15,23,42,.08)}
+button{transition:transform .08s}button:active{transform:scale(.98)}
+button.pri{box-shadow:0 6px 16px rgba(79,70,229,.28)}
 #err{color:var(--bad);font-size:14px}
 </style></head><body>
-<div id="app"><p class="sub">Loading...</p></div>
+<div id="app"><div class="splash"><img src="icon.svg" width="88" height="88" alt=""><div class="sk w60"></div><div class="sk"></div><div class="sk"></div></div></div>
 <div class="nav" id="nav" hidden></div>
 <script type="module" src="app.js"></script>
 </body></html>

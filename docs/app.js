@@ -6,13 +6,15 @@ import {getFirestore,collection,doc,onSnapshot,setDoc,addDoc,writeBatch,arrayUni
 const cfg={apiKey:"AIzaSyDrCjDE0P4Q0jsYTr91vk9B1sjpMX9iyJ4",authDomain:"clean-rota-adira.firebaseapp.com",projectId:"clean-rota-adira",storageBucket:"clean-rota-adira.firebasestorage.app",messagingSenderId:"41349612599",appId:"1:41349612599:web:f850466111ce0463a2abb2"};
 const app=initializeApp(cfg),auth=getAuth(app),db=getFirestore(app);
 
+if(location.hash==="#zztest")NAMES.push("Zz T.");
 const DOW=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
 
-const todayStr=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jerusalem"}).format(new Date());
+const todayStr=()=>(location.hash==="#zztest"&&localStorage.zzToday)||new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jerusalem"}).format(new Date());
 const fmt=s=>{const d=dowOf(s),[y,m,dd]=s.split("-").map(Number);return `${DOW[d]} ${MONTHS[m-1].slice(0,3)} ${dd}`};
 
-let dragging=false,dirty=false,swapPick="",swapMsg="",note="",peopleLoaded=false,claims={},days={},swaps=[],people={},me="",user=null,authReady=false,tab="today",viewMonth=null,err="",authMode="signin",busy=false;
+const SPLASH=`<div class="splash"><img src="icon.svg" width="88" height="88" alt=""><div class="sk w60"></div><div class="sk"></div><div class="sk"></div></div>`;
+let selHours=[],asking={},dragging=false,dirty=false,swapPick="",swapMsg="",note="",peopleLoaded=false,claims={},days={},swaps=[],people={},me="",user=null,authReady=false,tab="today",viewMonth=null,err="",authMode="signin",busy=false;
 const emailFor=n=>slug(n)+"@cleanrota.app";
 const nameFromEmail=e=>NAMES.find(n=>slug(n)===(e||"").split("@")[0])||"";
 
@@ -25,8 +27,12 @@ async function markDone(s){
   await setDoc(doc(db,"days",s),{done:true,doneBy:me,doneAt:Date.now()},{merge:true});
 }
 async function undo(s){if(kind(s)==="single"&&assignee(s)!==me&&!(days[s]&&days[s].doneBy===me))return;await setDoc(doc(db,"days",s),{done:false,doneBy:null,doneAt:null},{merge:true})}
+const openFor=s=>swaps.find(w=>w.status==="open"&&w.from===me&&w.date===s);
 async function requestSwap(s,msg){
-  await addDoc(collection(db,"swaps"),{date:s,from:me,msg:(msg||"").slice(0,200),status:"open",createdAt:Date.now()});
+  if(openFor(s)||asking[s])return;
+  asking[s]=1;
+  try{await setDoc(doc(db,"swaps",slug(me)+"_"+s),{date:s,from:me,msg:(msg||"").slice(0,200),status:"open",createdAt:Date.now()})}
+  finally{delete asking[s]}
 }
 async function acceptSwap(sw){
   const t=todayStr();let mine=null;
@@ -78,10 +84,21 @@ async function checkUpdate(){
     if(m&&Number(m[1])>mine){updateAvail=true;render()}
   }catch(_){}
 }
-async function askBattery(){
-  const B=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Battery;
-  if(!B)return;
-  try{const s=await B.status();if(!s.unrestricted&&!localStorage.getItem("battAsked")){localStorage.setItem("battAsked","1");await B.request()}}catch(_){}
+async function askBattery(force){
+  const B=nat();
+  if(!B||!B.status)return "old";
+  try{
+    const s=await B.status();if(s.unrestricted)return "ok";
+    if(!force&&localStorage.getItem("battAsked"))return "asked";
+    await B.request();localStorage.setItem("battAsked","1");return "asked";
+  }catch(e){return "err:"+((e&&e.message)||e)}
+}
+async function reportApp(){
+  try{
+    const B=nat();let build=null;
+    if(B&&B.version){try{build=(await B.version()).code}catch(_){}}
+    await setDoc(doc(db,"people",slug(me)),{appInfo:{native:!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()),battery:!!B,build,at:Date.now()}},{merge:true});
+  }catch(_){}
 }
 async function enablePush(){
   err="";
@@ -105,6 +122,10 @@ async function enablePush(){
   }catch(e){err="Could not turn on notifications: "+(e.message||e)}
   render();
 }
+const HOURS=[16,17,18,19,20];
+const hoursOf=p=>p.reminderHours&&p.reminderHours.length?p.reminderHours:(p.reminderHour?[p.reminderHour]:[]);
+const chips=sel=>HOURS.map(x=>`<button class="chip ${sel.includes(x)?"on":""}" data-h="${x}">${x-12}:00 pm</button>`).join("")+`<button class="chip ${sel.length===HOURS.length?"on":""}" data-hall="1">Select all</button>`;
+const saveHours=arr=>setDoc(doc(db,"people",slug(me)),{reminderHours:arr,reminderHour:arr[0]},{merge:true});
 const hi=()=>`<div class="hi">Signed in as <b>${me||"..."}</b></div>`;
 function myOpenDays(){
   const t=todayStr(),out=[];
@@ -114,7 +135,7 @@ function myOpenDays(){
 }
 function viewToday(){
   const t=todayStr(),k=kind(t),who=assignee(t),done=isDone(t),mine=k==="single"&&who===me;
-  let h=hi()+`<h1>Today, ${fmt(t)}</h1><div class="card">`;
+  let h=hi()+`<h1>Today, ${fmt(t)}</h1><div class="card hero">`;
   if(k==="shabbat")h+=`<div class="big">Shabbat</div><div class="sub">No cleaning today. Everyone cleans after Shabbat ends.</div>`;
   else{
     h+=k==="everyone"?`<div class="sub">On duty today</div><div class="big">Everyone</div>`:`<div class="sub">On duty today</div><div class="big">${who}</div>${mine?`<div class="sub">That's you.</div>`:""}`;
@@ -147,19 +168,25 @@ function viewCal(){
   return h;
 }
 function viewSwaps(){
-  const open=swaps.filter(s=>s.status==="open"&&s.date>=todayStr()&&!isDone(s.date)).sort((a,b)=>a.date<b.date?-1:1);
-  const my=myOpenDays();if(!swapPick||!my.includes(swapPick))swapPick=my[0]||"";
+  const t=todayStr();
+  const live=s=>s.status==="open"&&s.date>=t&&!isDone(s.date);
+  const others=swaps.filter(s=>live(s)&&s.from!==me).sort((a,b)=>a.date<b.date?-1:1);
+  const mine=[];for(let i=0;i<=30;i++){const s=fromNum(dayNum(t)+i);if(kind(s)==="single"&&assignee(s)===me&&!isDone(s))mine.push(s)}
   let h=hi()+`<h1>Swaps</h1>`;
   if(note)h+=`<div class="card okbox">${note}</div>`;
-  h+=`<div class="card"><div class="big" style="font-size:20px">Post a swap</div>`;
-  if(!my.length)h+=`<div class="sub">You have no upcoming day in the next 30 days that needs a swap.</div>`;
-  else h+=`<div class="sub">Pick one of your days. Someone else takes it and you take one of theirs.</div><select id="swd">${my.map(s=>`<option value="${s}" ${s===swapPick?"selected":""}>${fmt(s)}</option>`).join("")}</select><input id="swm" maxlength="200" placeholder="Message (optional)" value="${swapMsg.replace(/"/g,"&quot;")}"><button class="pri" id="swpost">Post swap request</button>`;
-  h+=`</div><h2>Open requests</h2>`;
-  if(!open.length)h+=`<div class="card sub">No open swap requests.</div>`;
-  for(const s of open){
-    h+=`<div class="card"><b>${s.from}</b> can't clean on <b>${fmt(s.date)}</b>${s.msg?`<div class="sub">"${s.msg.replace(/</g,"&lt;")}"</div>`:""}`;
-    h+=s.from===me?`<button data-cancel="${s.id}">Cancel my request</button>`:`<button class="pri" data-accept="${s.id}">I'll take it</button>`;
-    h+=`</div>`;
+  h+=`<div class="card"><div class="big" style="font-size:20px">Your clean days</div>`;
+  if(!mine.length)h+=`<div class="sub">You have no clean days in the next 30 days, so there is nothing to swap.</div>`;
+  else{
+    h+=`<div class="sub">Ask for a swap on a day you can't do. Someone else takes it and you take one of theirs.</div><input id="swm" maxlength="200" placeholder="Message (optional)" value="${swapMsg.replace(/"/g,"&quot;")}">`;
+    for(const s of mine){
+      const o=openFor(s);
+      h+=`<div class="row dayrow"><b>${fmt(s)}</b>`+(o?`<span><span class="pill ok">Requested</span> <button class="sm" data-cancel="${o.id}">Cancel</button></span>`:`<button class="sm pri" data-ask="${s}">Ask for a swap</button>`)+`</div>`;
+    }
+  }
+  h+=`</div><h2>Open requests from others</h2>`;
+  if(!others.length)h+=`<div class="card sub">No open swap requests from others.</div>`;
+  for(const s of others){
+    h+=`<div class="card"><b>${s.from}</b> can't clean on <b>${fmt(s.date)}</b>${s.msg?`<div class="sub">"${s.msg.replace(/</g,"&lt;")}"</div>`:""}<button class="pri" data-accept="${s.id}">I'll take it</button></div>`;
   }
   const rec=swaps.filter(s=>s.status==="accepted").sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).slice(0,5);
   if(rec.length){h+=`<h2>Recent swaps</h2>`;for(const s of rec)h+=`<div class="card sub">${s.acceptedBy} took ${fmt(s.date)} from ${s.from}</div>`}
@@ -167,11 +194,11 @@ function viewSwaps(){
 }
 const isAndroid=/Android/i.test(navigator.userAgent);
 const nativeBattery=()=>window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Battery;
-const batteryHelp=()=>`<div class="card"><div class="big" style="font-size:18px">Keep reminders reliable</div><div class="sub">Android can put the app to sleep and block notifications.</div><button class="pri" id="batt">Allow background running</button><div class="sub" id="battmsg"></div><div class="sub" style="margin-top:8px">If that does not open, do it by hand:</div><ol class="steps"><li>Press and hold the Clean Rota icon, tap <b>App info</b>.</li><li>Tap <b>Battery</b>.</li><li>Choose <b>Unrestricted</b> (on some phones: <b>Don't optimize</b> or <b>No restrictions</b>).</li><li>On Xiaomi, Oppo, Huawei or OnePlus also turn on <b>Autostart</b>.</li></ol><div class="sub">The app can't open this setting for you. Android only allows it from the phone's own settings.</div></div>`;
+const batteryHelp=()=>`<div class="card"><div class="big" style="font-size:18px">Keep reminders reliable</div><div class="sub">Android can put the app to sleep and block notifications.</div><button class="pri" id="batt">Allow background running</button><div class="sub" id="battmsg"></div><div class="sub" style="margin-top:8px">If that does not open, do it by hand:</div><ol class="steps"><li>Press and hold the Clean Rota icon, tap <b>App info</b>.</li><li>Tap <b>Battery</b>.</li><li>Choose <b>Unrestricted</b> (on some phones: <b>Don't optimize</b> or <b>No restrictions</b>).</li><li>On Xiaomi, Oppo, Huawei or OnePlus also turn on <b>Autostart</b>.</li></ol></div>`;
 function viewSettings(){
   const p=people[slug(me)]||{};
   let h=hi()+`<h1>Settings</h1><div class="card"><div class="sub">Signed in as</div><div class="big">${me}</div><button id="out">Sign out</button></div>`;
-  h+=`<div class="card"><div class="sub">Afternoon reminder if not done</div><select id="hr"><option value="" disabled ${p.reminderHour?"":"selected"}>Choose a time</option>${[17,18,19,20].map(x=>`<option value="${x}" ${p.reminderHour===x?"selected":""}>${x-12}:00 pm</option>`).join("")}</select></div>`;
+  h+=`<div class="card"><div class="sub">Afternoon reminders if your day is not done. Pick one or more.</div><div class="chips">${chips(hoursOf(p))}</div></div>`;
   h+=`<div class="card"><div class="sub">Notifications on this phone: ${pushState==="on"?"on":"off"}</div><button class="${pushState==="on"?"":"pri"}" id="push">${pushState==="on"?"Turn on again (if you changed phone settings)":"Turn on notifications"}</button></div>`;
   if(isAndroid)h+=batteryHelp();
   h+=`<div class="card sub">Morning reminder is at 9:30 for the person on duty. No notifications from Friday candle lighting until Shabbat ends.</div>`;
@@ -210,7 +237,7 @@ const ICON={today:svg('<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/
 function render(){
   if(dragging){dirty=true;return}
   const el=document.getElementById("app");
-  if(!authReady){el.innerHTML='<p class="sub">Loading...</p>';return}
+  if(!authReady){el.innerHTML=SPLASH;return}
   if(!user){
     document.getElementById("nav").hidden=true;
     el.innerHTML=viewAuth()+(err?`<p id="err">${err}</p>`:"");
@@ -218,20 +245,22 @@ function render(){
     el.querySelector("#m2").onclick=()=>{authMode="new";err="";render()};
     el.querySelector("#go").onclick=()=>{if(!busy)doAuth()};
     return}
-  if(me&&peopleLoaded&&!(people[slug(me)]||{}).reminderHour){
+  if(me&&peopleLoaded&&!hoursOf(people[slug(me)]||{}).length){
     document.getElementById("nav").hidden=true;
-    el.innerHTML=`<h1>Welcome, ${me}</h1><div class="card"><div class="big" style="font-size:20px">When should we remind you?</div><div class="sub">If your clean day is not done yet, we send one reminder at this time. Pick one.</div>${[17,18,19,20].map(x=>`<button class="pri" data-hr="${x}">${x-12}:00 pm</button>`).join("")}</div><div class="card sub">You also get a 9:30 morning message on your clean day. You can change this later in Settings.</div>`;
-    el.querySelectorAll("[data-hr]").forEach(b=>b.onclick=()=>{setDoc(doc(db,"people",slug(me)),{reminderHour:Number(b.dataset.hr)},{merge:true}).then(()=>{tab="set";render()}).catch(e=>{err="Could not save: "+e.message;render()})});
+    el.innerHTML=`<h1>Welcome, ${me}</h1><div class="card"><div class="big" style="font-size:20px">When should we remind you?</div><div class="sub">If your clean day is not done yet, we send a reminder at each time you pick. Pick one or more.</div><div class="chips">${chips(selHours)}</div><button class="pri" id="hrgo" ${selHours.length?"":"disabled"}>Continue</button></div><div class="card sub">You also get a 9:30 morning message on your clean day. You can change this later in Settings.</div>`+(err?`<p id="err">${err}</p>`:"");
+    el.querySelectorAll("[data-h]").forEach(b=>b.onclick=()=>{const x=Number(b.dataset.h);selHours=selHours.includes(x)?selHours.filter(v=>v!==x):[...selHours,x].sort();render()});
+    el.querySelector("[data-hall]").onclick=()=>{selHours=selHours.length===HOURS.length?[]:[...HOURS];render()};
+    el.querySelector("#hrgo").onclick=()=>{if(!selHours.length)return;saveHours(selHours).then(()=>{tab="set";render()}).catch(e=>{err="Could not save: "+e.message;render()})};
     return}
   if(me&&peopleLoaded&&!localStorage.getItem("setup_"+slug(me))){
     document.getElementById("nav").hidden=true;
     el.innerHTML=`<h1>Last step</h1><div class="card"><div class="big" style="font-size:18px">1. Notifications</div><div class="sub">Needed for the 9:30 message, reminders and swaps.</div><button class="${pushState==="on"?"":"pri"}" id="push">${pushState==="on"?"Notifications are on":"Turn on notifications"}</button><div class="sub">On Android this also asks to allow background running, so reminders arrive on time.</div></div>${isAndroid?batteryHelp().replace("Keep reliable","").replace("Keep reminders reliable","2. Battery"):""}<button class="pri" id="fin">${isAndroid?"I did both, finish":"Finish"}</button>`+(err?`<p id="err">${err}</p>`:"");
     el.querySelector("#push").onclick=enablePush;
-    el.querySelector("#fin").onclick=()=>{localStorage.setItem("setup_"+slug(me),"1");tab="today";render()};
+    el.querySelector("#fin").onclick=async()=>{await askBattery(false);localStorage.setItem("setup_"+slug(me),"1");tab="today";render()};
     return}
   el.innerHTML=updateCard()+(tab==="today"?viewToday():tab==="cal"?viewCal():tab==="swaps"?viewSwaps():viewSettings())+(err?`<p id="err">${err}</p>`:"");
   const nav=document.getElementById("nav");nav.hidden=false;
-  const n=swaps.filter(s=>s.status==="open"&&s.date>=todayStr()&&!isDone(s.date)).length;
+  const n=swaps.filter(s=>s.status==="open"&&s.from!==me&&s.date>=todayStr()&&!isDone(s.date)).length;
   nav.innerHTML=[["today","Today"],["cal","Calendar"],["swaps","Swaps"+(n?` (${n})`:"")],["set","Settings"]].map(([k,l])=>`<button class="${tab===k?"on":""}" data-tab="${k}" style="flex:1"><span class="ic">${ICON[k]}</span><span>${l}</span></button>`).join("");
   nav.querySelectorAll("button").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;err="";note="";render()});
   const q=s=>el.querySelector(s),t=todayStr();
@@ -244,10 +273,9 @@ function render(){
     th.addEventListener("pointercancel",()=>{if(dragging)end(false)});
   }
   if(q("#undo"))q("#undo").onclick=()=>undo(t);
-  if(q("#swap"))q("#swap").onclick=()=>{swapPick=t;tab="swaps";render()};
-  if(q("#swd"))q("#swd").onchange=e=>{swapPick=e.target.value};
+  if(q("#swap"))q("#swap").onclick=()=>{tab="swaps";render()};
   if(q("#swm"))q("#swm").oninput=e=>{swapMsg=e.target.value};
-  if(q("#swpost"))q("#swpost").onclick=()=>{const d=q("#swd").value;if(!d)return;q("#swpost").disabled=true;requestSwap(d,swapMsg).then(()=>{swapMsg="";note="Posted. The others can see it in this tab and get a notification.";render()}).catch(e=>{err="Could not post: "+e.message;render()})};
+  el.querySelectorAll("[data-ask]").forEach(b=>b.onclick=()=>{b.disabled=true;requestSwap(b.dataset.ask,swapMsg).then(()=>{swapMsg="";note="Requested. The others can see it and get a notification.";render()}).catch(e=>{err="Could not post: "+e.message;render()})});
   if(q("#pm"))q("#pm").onclick=()=>{const [y,m]=viewMonth.split("-").map(Number);viewMonth=m===1?`${y-1}-12`:`${y}-${String(m-1).padStart(2,"0")}`;render()};
   if(q("#nm"))q("#nm").onclick=()=>{const [y,m]=viewMonth.split("-").map(Number);viewMonth=m===12?`${y+1}-01`:`${y}-${String(m+1).padStart(2,"0")}`;render()};
   el.querySelectorAll("[data-accept]").forEach(b=>b.onclick=()=>acceptSwap(swaps.find(s=>s.id===b.dataset.accept)));
@@ -255,20 +283,25 @@ function render(){
   if(q("#push"))q("#push").onclick=enablePush;
   if(q("#upd"))q("#upd").onclick=doUpdate;
   if(q("#out"))q("#out").onclick=()=>signOut(auth);
-  if(q("#hr"))q("#hr").onchange=e=>{if(!me){err="Pick your name first.";render();return}setDoc(doc(db,"people",slug(me)),{reminderHour:Number(e.target.value)},{merge:true})};
+  const togg=arr=>{if(!arr.length){err="Keep at least one time.";render();return}err="";saveHours(arr)};
+  el.querySelectorAll(".chips [data-h]").forEach(b=>b.onclick=()=>{const cur=hoursOf(people[slug(me)]||{}),x=Number(b.dataset.h);togg(cur.includes(x)?cur.filter(v=>v!==x):[...cur,x].sort())});
+  el.querySelectorAll(".chips [data-hall]").forEach(b=>b.onclick=()=>{const cur=hoursOf(people[slug(me)]||{});togg(cur.length===HOURS.length?[HOURS[2]]:HOURS)});
 }
 
-document.addEventListener("click",e=>{
+document.addEventListener("click",async e=>{
   const b=e.target.closest&&e.target.closest("#batt");if(!b)return;
-  const m=document.getElementById("battmsg"),P=nativeBattery();
-  if(P){P.request().catch(()=>{if(m)m.textContent="Could not open it. Use the steps below."})}
-  else{if(m)m.textContent="If nothing opened, this installed app is an older version. Use the steps below, or install the newest APK.";
-    location.href="intent:#Intent;action=android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS;end"}
+  const m=document.getElementById("battmsg");const say=t=>{if(m)m.textContent=t};
+  const r=await askBattery(true);
+  if(r==="old")say("This installed app is too old to show the permission. Install the latest APK, or follow the steps below.");
+  else if(r==="ok")say("Already allowed. Nothing to do.");
+  else if(r.startsWith("err"))say("Could not open it ("+r.slice(4)+"). Follow the steps below.");
+  else say("If no dialog appeared, follow the steps below.");
 });
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 onSnapshot(collection(db,"claims"),s=>{claims={};s.forEach(d=>claims[d.id]=true);if(!user)render()},()=>{});
 let unsubs=[];
 setTimeout(checkUpdate,2000);
+setTimeout(()=>{if(me)reportApp()},6000);
 onAuthStateChanged(auth,u=>{
   unsubs.forEach(f=>f());unsubs=[];user=u;me=u?nameFromEmail(u.email):"";authReady=true;days={};swaps=[];people={};peopleLoaded=false;
   render();

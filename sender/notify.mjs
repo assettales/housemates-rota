@@ -75,12 +75,16 @@ if(mins>=570&&mins<840&&!seen(today+":morning")){
   else if(k0==="everyone"){await sendTo(NAMES,"Clean Rota","Everyone cleans today, before Shabbat.")}
   if(k0!=="shabbat")await mark(today+":morning");
 }
-// afternoon reminder per person if not done
+// afternoon reminders per person if not done (one or more times)
 if(k0==="single"&&assignee&&!dd.done){
-  const h=(people[slug(assignee)]||{}).reminderHour||18;
-  if(mins>=h*60&&mins<h*60+180&&!seen(today+":afternoon")){
-    await sendTo([assignee],"Clean Rota","Reminder: you have not marked your clean as done.");
-    await mark(today+":afternoon");
+  const p=people[slug(assignee)]||{};
+  const hrs=(p.reminderHours&&p.reminderHours.length)?p.reminderHours:[p.reminderHour||18];
+  for(const h of hrs){
+    const key=today+":afternoon:"+h;
+    if(mins>=h*60&&mins<h*60+180&&!seen(key)&&!seen(today+":afternoon")){
+      await sendTo([assignee],"Clean Rota","Reminder: you have not marked your clean as done.");
+      await mark(key);
+    }
   }
 }
 // Motzei Shabbat: everyone cleans (Saturday evening, after havdalah)
@@ -105,9 +109,9 @@ try{
 const sw=await db.collection("swaps").get();
 for(const d of sw.docs){
   const s=d.data();
-  if(s.status==="open"&&!seen("swap:"+d.id)){
+  if(s.status==="open"&&s.date>=today&&!seen("swap:"+d.id)&&!seen("swap:"+d.id+":"+s.createdAt)){
     await sendTo(NAMES.filter(n=>n!==s.from),"Clean Rota",s.from+" can't clean on "+s.date+". Open the app to take it.");
-    await mark("swap:"+d.id);
+    await mark("swap:"+d.id+":"+s.createdAt);
   }
   if(s.status==="accepted"&&!seen("swapacc:"+d.id)){
     await sendTo([s.from],"Clean Rota",s.acceptedBy+" took your day "+s.date+".");
