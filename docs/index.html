@@ -32,6 +32,10 @@ button:disabled{opacity:.55}button.sm{min-height:44px;width:auto;padding:8px 14p
 .pill{display:inline-block;padding:3px 12px;border-radius:99px;font-size:13px;font-weight:600}
 .ok{background:var(--okbg);color:var(--ok)}.bad{background:var(--badbg);color:var(--bad)}
 input{font:inherit;width:100%;min-height:50px;border-radius:14px;border:1px solid var(--line);padding:10px 14px;margin:6px 0;background:var(--card);color:var(--ink)}
+.slide{position:relative;height:56px;border-radius:28px;background:var(--soft);border:1px solid var(--acc);margin:10px 0;overflow:hidden;touch-action:none;user-select:none}
+.slabel{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:600;color:var(--acc);padding-left:40px}
+.thumb{position:absolute;top:3px;left:4px;width:48px;height:48px;border-radius:50%;background:var(--acc);color:var(--accink);display:flex;align-items:center;justify-content:center;font-size:22px;touch-action:none;cursor:grab}
+.slide.full{background:var(--acc)}.slide.full .slabel{color:var(--accink)}
 #err{color:var(--bad);font-size:14px}
 </style></head><body>
 <div id="app"><p class="sub">Loading...</p></div>

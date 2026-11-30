@@ -12,7 +12,7 @@ const MONTHS=["January","February","March","April","May","June","July","August",
 const todayStr=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jerusalem"}).format(new Date());
 const fmt=s=>{const d=dowOf(s),[y,m,dd]=s.split("-").map(Number);return `${DOW[d]} ${MONTHS[m-1].slice(0,3)} ${dd}`};
 
-let swapPick="",swapMsg="",note="",peopleLoaded=false,claims={},days={},swaps=[],people={},me="",user=null,authReady=false,tab="today",viewMonth=null,err="",authMode="signin",busy=false;
+let dragging=false,dirty=false,swapPick="",swapMsg="",note="",peopleLoaded=false,claims={},days={},swaps=[],people={},me="",user=null,authReady=false,tab="today",viewMonth=null,err="",authMode="signin",busy=false;
 const emailFor=n=>slug(n)+"@cleanrota.app";
 const nameFromEmail=e=>NAMES.find(n=>slug(n)===(e||"").split("@")[0])||"";
 
@@ -81,7 +81,7 @@ function viewToday(){
     h+=k==="everyone"?`<div class="sub">On duty today</div><div class="big">Everyone</div>`:`<div class="sub">On duty today</div><div class="big">${who}</div>${mine?`<div class="sub">That's you.</div>`:""}`;
     h+=`<p><span class="pill ${done?"ok":"bad"}">${done?"Done by "+days[t].doneBy:"Not done yet"}</span></p>`;
     if(done)h+=(k==="everyone"||mine||days[t].doneBy===me)?`<button class="sm" id="undo">Undo</button>`:"";
-    else if(k==="everyone"||mine)h+=`<button class="pri" id="done">${k==="everyone"?"I cleaned":"Mark done"}</button>`;
+    else if(k==="everyone"||mine)h+=`<div class="slide" id="slide"><div class="slabel">Slide to ${k==="everyone"?"say you cleaned":"mark done"}</div><div class="thumb" id="thumb">&#10140;</div></div>`;
     else h+=`<button disabled>Not your day</button>`;
     if(!done&&mine)h+=`<button class="ghost" id="swap">Can't today? Post a swap</button>`;
   }
@@ -162,6 +162,7 @@ async function doAuth(){
   busy=false;render();
 }
 function render(){
+  if(dragging){dirty=true;return}
   const el=document.getElementById("app");
   if(!authReady){el.innerHTML='<p class="sub">Loading...</p>';return}
   if(!user){
@@ -182,7 +183,14 @@ function render(){
   nav.innerHTML=[["today","Today"],["cal","Calendar"],["swaps","Swaps"+(n?` (${n})`:"")],["set","Settings"]].map(([k,l])=>`<button class="${tab===k?"on":""}" data-tab="${k}" style="flex:1">${l}</button>`).join("");
   nav.querySelectorAll("button").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;err="";note="";render()});
   const q=s=>el.querySelector(s),t=todayStr();
-  if(q("#done"))q("#done").onclick=()=>markDone(t).catch(e=>{err="Could not save: "+e.message;render()});
+  if(q("#slide")){
+    const tr=q("#slide"),th=q("#thumb");let sx=0,max=0;
+    const end=ok=>{dragging=false;if(ok){th.style.left=max+"px";tr.classList.add("full");markDone(t).catch(e=>{err="Could not save: "+e.message;dirty=false;render()})}else{th.style.transition="left .2s";th.style.left="0px";setTimeout(()=>{th.style.transition="";if(dirty){dirty=false;render()}},220)}};
+    th.addEventListener("pointerdown",e=>{dragging=true;sx=e.clientX;max=tr.clientWidth-th.clientWidth-8;th.setPointerCapture(e.pointerId)});
+    th.addEventListener("pointermove",e=>{if(!dragging)return;th.style.left=Math.max(0,Math.min(max,e.clientX-sx))+"px"});
+    th.addEventListener("pointerup",e=>{if(dragging)end(parseFloat(th.style.left||0)>=max*0.9)});
+    th.addEventListener("pointercancel",()=>{if(dragging)end(false)});
+  }
   if(q("#undo"))q("#undo").onclick=()=>undo(t);
   if(q("#swap"))q("#swap").onclick=()=>{swapPick=t;tab="swaps";render()};
   if(q("#swd"))q("#swd").onchange=e=>{swapPick=e.target.value};
