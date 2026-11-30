@@ -80,6 +80,20 @@ try{
   }
 }catch(e){console.log("::error::oneshot error "+e.message)}
 
+// read-only registration report, runs when sender/regreport.flag exists
+try{
+  const fs=await import("fs");
+  if(fs.existsSync("regreport.flag")){
+    for(const n of NAMES){
+      const p=people[slug(n)];
+      if(!p){console.log("::notice::reg "+n+": no people doc");continue}
+      const a=p.appInfo||{};
+      const age=a.at?Math.round((Date.now()-a.at)/60000)+" min ago":"never";
+      console.log("::notice::reg "+n+": fcm "+(p.fcm||[]).length+", web "+(p.webSubs||[]).length+", appInfo native="+a.native+" battery="+a.battery+" build="+a.build+" seen "+age+", keys "+Object.keys(p).filter(k=>k!=="fcm"&&k!=="webSubs"&&k!=="fullName").join(","));
+    }
+  }
+}catch(e){console.log("::error::regreport "+e.message)}
+
 const {candle,havdalah}=await shabbat();
 const inShabbat=now>=candle&&now<havdalah;
 log("now",now.toISOString(),"today",today,"dow",dowOf(today),"candle",candle.toISOString(),"havdalah",havdalah.toISOString(),"inShabbat",inShabbat);
