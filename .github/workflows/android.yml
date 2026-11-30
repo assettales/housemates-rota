@@ -25,6 +25,10 @@ jobs:
           M=android/app/src/main/AndroidManifest.xml
           grep -q REQUEST_IGNORE_BATTERY_OPTIMIZATIONS "$M" || sed -i 's#<application#<uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />\n    <application#' "$M"
           grep -n 'BATTERY' "$M"
+          grep -q REQUEST_INSTALL_PACKAGES "$M" || sed -i 's#<application#<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n    <application#' "$M"
+          mkdir -p android/app/src/main/res/xml
+          printf '%s\n' '<?xml version="1.0" encoding="utf-8"?>' '<paths xmlns:android="http://schemas.android.com/apk/res/android">' '  <cache-path name="updates" path="updates/" />' '  <external-path name="my_images" path="." />' '  <cache-path name="my_cache_images" path="." />' '</paths>' > android/app/src/main/res/xml/file_paths.xml
+          grep -n -E 'fileprovider|file_paths|INSTALL' "$M"
           G=android/app/build.gradle
           sed -i -E 's/versionCode [0-9]+/versionCode ${{ github.run_number }}/; s/versionName "[^"]*"/versionName "build-${{ github.run_number }}"/' "$G"
           grep -n -E 'versionCode|versionName' "$G"

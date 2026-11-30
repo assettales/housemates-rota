@@ -88,6 +88,19 @@ if(d0===6&&now>=new Date(havdalah.getTime()+5*60000)&&!seen(today+":motzei")){
   await sendTo(NAMES,"Clean Rota","Shabbat is over. Everyone cleans tonight.");
   await mark(today+":motzei");
 }
+// New APK build: tell Android users to update (web users update by themselves)
+try{
+  const rr=await fetch("https://api.github.com/repos/assettales/housemates-rota/releases/tags/latest");
+  const mm=/build=(\d+)/.exec(((await rr.json()).body)||"");
+  if(mm){
+    const b=Number(mm[1]);
+    if(state.apkBuild===undefined){log("apk build baseline",b);if(!DRY)await stateRef.set({apkBuild:b},{merge:true})}
+    else if(b>state.apkBuild){
+      await sendTo(NAMES,"Update available","A new Clean Rota version is ready. Open the app to update.");
+      if(!DRY)await stateRef.set({apkBuild:b},{merge:true});
+    }
+  }
+}catch(e){log("apk check failed",e.message)}
 // Swap requests and done events
 const sw=await db.collection("swaps").get();
 for(const d of sw.docs){

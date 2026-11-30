@@ -1,6 +1,14 @@
 package com.housemates.rota;
 
+import android.content.Context;
 import android.content.Intent;
+import android.os.Build;
+import androidx.core.content.FileProvider;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import android.net.Uri;
 import android.os.PowerManager;
 import android.provider.Settings;
@@ -30,6 +38,80 @@ public class BatteryPlugin extends Plugin {
             call.resolve(r);
         } catch (Exception e) {
             call.reject("no version");
+        }
+    }
+
+    @PluginMethod
+    public void download(final PluginCall call) {
+        final String url = call.getString("url");
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    File dir = new File(getContext().getCacheDir(), "updates");
+                    dir.mkdirs();
+                    File out = new File(dir, "CleanRota.apk");
+                    if (out.exists()) out.delete();
+                    HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+                    c.setInstanceFollowRedirects(true);
+                    c.setConnectTimeout(15000);
+                    c.setReadTimeout(30000);
+                    int total = c.getContentLength();
+                    InputStream in = c.getInputStream();
+                    FileOutputStream fo = new FileOutputStream(out);
+                    byte[] buf = new byte[65536];
+                    long done = 0;
+                    int n, last = -1;
+                    while ((n = in.read(buf)) > 0) {
+                        fo.write(buf, 0, n);
+                        done += n;
+                        if (total > 0) {
+                            int pct = (int) (done * 100 / total);
+                            if (pct != last) {
+                                last = pct;
+                                JSObject o = new JSObject();
+                                o.put("pct", pct);
+                                notifyListeners("progress", o);
+                            }
+                        }
+                    }
+                    fo.close();
+                    in.close();
+                    if (total > 0 && done != total) {
+                        call.reject("incomplete download");
+                        return;
+                    }
+                    call.resolve();
+                } catch (Exception e) {
+                    call.reject("download failed: " + e.getMessage());
+                }
+            }
+        }).start();
+    }
+
+    @PluginMethod
+    public void install(PluginCall call) {
+        try {
+            Context ctx = getContext();
+            JSObject r = new JSObject();
+            if (Build.VERSION.SDK_INT >= 26 && !ctx.getPackageManager().canRequestPackageInstalls()) {
+                Intent s = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + ctx.getPackageName()));
+                s.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                ctx.startActivity(s);
+                r.put("needsPermission", true);
+                call.resolve(r);
+                return;
+            }
+            File f = new File(new File(ctx.getCacheDir(), "updates"), "CleanRota.apk");
+            Uri u = FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".fileprovider", f);
+            Intent i = new Intent(Intent.ACTION_VIEW);
+            i.setDataAndType(u, "application/vnd.android.package-archive");
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            ctx.startActivity(i);
+            r.put("needsPermission", false);
+            call.resolve(r);
+        } catch (Exception e) {
+            call.reject("install failed: " + e.getMessage());
         }
     }
 

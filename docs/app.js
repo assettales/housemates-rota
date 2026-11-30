@@ -46,7 +46,28 @@ let pushState=localStorage.getItem("pushOn")==="1"?"on":"off";
 const b64=u=>{const p="=".repeat((4-u.length%4)%4),r=(u+p).replace(/-/g,"+").replace(/_/g,"/"),x=atob(r);return Uint8Array.from([...x].map(c=>c.charCodeAt(0)))};
 async function saveDevice(field,val){await setDoc(doc(db,"people",slug(me)),{[field]:arrayUnion(val)},{merge:true})}
 const APK_URL="https://github.com/assettales/housemates-rota/releases/download/latest/CleanRota.apk";
-let updateAvail=false;
+let updateAvail=false,updState="idle",updPct=0,updHooked=false;
+const nat=()=>window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Battery;
+const updateCard=()=>{
+  if(!updateAvail)return "";
+  const b=updState==="dl"?`<div class="bar"><div style="width:${updPct}%"></div></div><div class="sub">Downloading ${updPct}%</div>`
+    :updState==="perm"?`<div class="sub">Allow installs from Clean Rota in the screen that opened, come back, then tap Install.</div><button class="pri" id="upd">Install</button>`
+    :`<div class="sub">The update downloads here, then Android asks you to confirm the install.</div><button class="pri" id="upd">Update the app</button>`;
+  return `<div class="card okbox"><b>Update available</b>${b}${updState==="err"?`<div id="err">Download failed. Try again.</div>`:""}</div>`;
+};
+async function doUpdate(){
+  const B=nat();if(!B||!B.download){return}
+  try{
+    if(updState!=="perm"){
+      if(!updHooked){updHooked=true;B.addListener("progress",e=>{updPct=e.pct;render()})}
+      updState="dl";updPct=0;render();
+      await B.download({url:APK_URL});
+    }
+    const r=await B.install();
+    updState=r&&r.needsPermission?"perm":"idle";
+  }catch(e){updState="err"}
+  render();
+}
 async function checkUpdate(){
   const B=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Battery;
   if(!B||!B.version)return;
@@ -208,7 +229,7 @@ function render(){
     el.querySelector("#push").onclick=enablePush;
     el.querySelector("#fin").onclick=()=>{localStorage.setItem("setup_"+slug(me),"1");tab="today";render()};
     return}
-  el.innerHTML=(updateAvail?`<div class="card okbox"><b>Update available</b><div class="sub">Tap to download. Android will ask you to confirm the install.</div><button class="pri" id="upd">Update the app</button></div>`:"")+(tab==="today"?viewToday():tab==="cal"?viewCal():tab==="swaps"?viewSwaps():viewSettings())+(err?`<p id="err">${err}</p>`:"");
+  el.innerHTML=updateCard()+(tab==="today"?viewToday():tab==="cal"?viewCal():tab==="swaps"?viewSwaps():viewSettings())+(err?`<p id="err">${err}</p>`:"");
   const nav=document.getElementById("nav");nav.hidden=false;
   const n=swaps.filter(s=>s.status==="open"&&s.date>=todayStr()&&!isDone(s.date)).length;
   nav.innerHTML=[["today","Today"],["cal","Calendar"],["swaps","Swaps"+(n?` (${n})`:"")],["set","Settings"]].map(([k,l])=>`<button class="${tab===k?"on":""}" data-tab="${k}" style="flex:1"><span class="ic">${ICON[k]}</span><span>${l}</span></button>`).join("");
@@ -232,7 +253,7 @@ function render(){
   el.querySelectorAll("[data-accept]").forEach(b=>b.onclick=()=>acceptSwap(swaps.find(s=>s.id===b.dataset.accept)));
   el.querySelectorAll("[data-cancel]").forEach(b=>b.onclick=()=>cancelSwap(swaps.find(s=>s.id===b.dataset.cancel)));
   if(q("#push"))q("#push").onclick=enablePush;
-  if(q("#upd"))q("#upd").onclick=()=>{const B=window.Capacitor.Plugins.Battery;B.openUrl({url:APK_URL}).catch(()=>{location.href=APK_URL})};
+  if(q("#upd"))q("#upd").onclick=doUpdate;
   if(q("#out"))q("#out").onclick=()=>signOut(auth);
   if(q("#hr"))q("#hr").onchange=e=>{if(!me){err="Pick your name first.";render();return}setDoc(doc(db,"people",slug(me)),{reminderHour:Number(e.target.value)},{merge:true})};
 }
