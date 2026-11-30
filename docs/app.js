@@ -12,7 +12,7 @@ const MONTHS=["January","February","March","April","May","June","July","August",
 const todayStr=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jerusalem"}).format(new Date());
 const fmt=s=>{const d=dowOf(s),[y,m,dd]=s.split("-").map(Number);return `${DOW[d]} ${MONTHS[m-1].slice(0,3)} ${dd}`};
 
-let claims={},days={},swaps=[],people={},me="",user=null,authReady=false,tab="today",viewMonth=null,err="",authMode="signin",busy=false;
+let swapPick="",swapMsg="",note="",peopleLoaded=false,claims={},days={},swaps=[],people={},me="",user=null,authReady=false,tab="today",viewMonth=null,err="",authMode="signin",busy=false;
 const emailFor=n=>slug(n)+"@cleanrota.app";
 const nameFromEmail=e=>NAMES.find(n=>slug(n)===(e||"").split("@")[0])||"";
 
@@ -20,13 +20,13 @@ function assignee(s){const o=days[s]&&days[s].assignee;return o||baseAssignee(s)
 const isDone=s=>!!(days[s]&&days[s].done);
 
 async function markDone(s){
-  if(!me){err="Pick your name first (Settings).";render();return}
+  if(!me){err="Sign in first.";render();return}
+  if(kind(s)==="single"&&assignee(s)!==me){err="Only "+assignee(s)+" can mark today done.";render();return}
   await setDoc(doc(db,"days",s),{done:true,doneBy:me,doneAt:Date.now()},{merge:true});
 }
-async function undo(s){await setDoc(doc(db,"days",s),{done:false,doneBy:null,doneAt:null},{merge:true})}
-async function requestSwap(s){
-  const msg=prompt("Message for the others (optional)","")||"";
-  await addDoc(collection(db,"swaps"),{date:s,from:me,msg,status:"open",createdAt:Date.now()});
+async function undo(s){if(kind(s)==="single"&&assignee(s)!==me&&!(days[s]&&days[s].doneBy===me))return;await setDoc(doc(db,"days",s),{done:false,doneBy:null,doneAt:null},{merge:true})}
+async function requestSwap(s,msg){
+  await addDoc(collection(db,"swaps"),{date:s,from:me,msg:(msg||"").slice(0,200),status:"open",createdAt:Date.now()});
 }
 async function acceptSwap(sw){
   const t=todayStr();let mine=null;
@@ -66,20 +66,28 @@ async function enablePush(){
   }catch(e){err="Could not turn on notifications: "+(e.message||e)}
   render();
 }
+const hi=()=>`<div class="hi">Signed in as <b>${me||"..."}</b></div>`;
+function myOpenDays(){
+  const t=todayStr(),out=[];
+  for(let i=0;i<=30;i++){const s=fromNum(dayNum(t)+i);
+    if(kind(s)==="single"&&assignee(s)===me&&!isDone(s)&&!swaps.some(w=>w.status==="open"&&w.from===me&&w.date===s))out.push(s)}
+  return out;
+}
 function viewToday(){
-  const t=todayStr(),k=kind(t),who=assignee(t),done=isDone(t);
-  let h=`<h1>Today, ${fmt(t)}</h1><div class="card">`;
-  if(k==="shabbat")h+=`<div class="big">Shabbat. No cleaning.</div><div class="sub">Everyone cleans after Shabbat ends.</div>`;
+  const t=todayStr(),k=kind(t),who=assignee(t),done=isDone(t),mine=k==="single"&&who===me;
+  let h=hi()+`<h1>Today, ${fmt(t)}</h1><div class="card">`;
+  if(k==="shabbat")h+=`<div class="big">Shabbat</div><div class="sub">No cleaning today. Everyone cleans after Shabbat ends.</div>`;
   else{
-    h+=k==="everyone"?`<div class="big">Everyone cleans</div>`:`<div class="big">${who}</div><div class="sub">cleans today${who===me?" (that's you)":""}</div>`;
+    h+=k==="everyone"?`<div class="sub">On duty today</div><div class="big">Everyone</div>`:`<div class="sub">On duty today</div><div class="big">${who}</div>${mine?`<div class="sub">That's you.</div>`:""}`;
     h+=`<p><span class="pill ${done?"ok":"bad"}">${done?"Done by "+days[t].doneBy:"Not done yet"}</span></p>`;
-    if(!done)h+=`<button class="pri" id="done">${k==="everyone"||who===me?"I cleaned":"Mark done"}</button>`;
-    else h+=`<button class="sm" id="undo">Undo</button>`;
-    if(!done&&k==="single"&&who===me)h+=`<button class="warn" id="swap">I can't today, ask for a swap</button>`;
+    if(done)h+=(k==="everyone"||mine||days[t].doneBy===me)?`<button class="sm" id="undo">Undo</button>`:"";
+    else if(k==="everyone"||mine)h+=`<button class="pri" id="done">${k==="everyone"?"I cleaned":"Mark done"}</button>`;
+    else h+=`<button disabled>Not your day</button>`;
+    if(!done&&mine)h+=`<button class="ghost" id="swap">Can't today? Post a swap</button>`;
   }
   h+=`</div>`;
-  let n=0;h+=`<h2>Coming up</h2>`;
-  for(let i=1;i<=7;i++){const s=fromNum(dayNum(t)+i);const kk=kind(s);h+=`<div class="card row"><div>${fmt(s)}</div><b>${kk==="single"?assignee(s):kk==="everyone"?"Everyone":"Shabbat (all after)"}</b></div>`}
+  h+=`<h2>Coming up</h2>`;
+  for(let i=1;i<=7;i++){const s=fromNum(dayNum(t)+i);const kk=kind(s),w=assignee(s);h+=`<div class="card row ${kk==="single"&&w===me?"me":""}"><div>${fmt(s)}</div><b>${kk==="single"?(w===me?"You":w):kk==="everyone"?"Everyone":"Shabbat (all after)"}</b></div>`}
   return h;
 }
 function viewCal(){
@@ -100,7 +108,13 @@ function viewCal(){
 }
 function viewSwaps(){
   const open=swaps.filter(s=>s.status==="open").sort((a,b)=>a.date<b.date?-1:1);
-  let h=`<h1>Swaps</h1>`;
+  const my=myOpenDays();if(!swapPick||!my.includes(swapPick))swapPick=my[0]||"";
+  let h=hi()+`<h1>Swaps</h1>`;
+  if(note)h+=`<div class="card okbox">${note}</div>`;
+  h+=`<div class="card"><div class="big" style="font-size:20px">Post a swap</div>`;
+  if(!my.length)h+=`<div class="sub">You have no upcoming day in the next 30 days that needs a swap.</div>`;
+  else h+=`<div class="sub">Pick one of your days. Someone else takes it and you take one of theirs.</div><select id="swd">${my.map(s=>`<option value="${s}" ${s===swapPick?"selected":""}>${fmt(s)}</option>`).join("")}</select><input id="swm" maxlength="200" placeholder="Message (optional)" value="${swapMsg.replace(/"/g,"&quot;")}"><button class="pri" id="swpost">Post swap request</button>`;
+  h+=`</div><h2>Open requests</h2>`;
   if(!open.length)h+=`<div class="card sub">No open swap requests.</div>`;
   for(const s of open){
     h+=`<div class="card"><b>${s.from}</b> can't clean on <b>${fmt(s.date)}</b>${s.msg?`<div class="sub">"${s.msg.replace(/</g,"&lt;")}"</div>`:""}`;
@@ -113,8 +127,8 @@ function viewSwaps(){
 }
 function viewSettings(){
   const p=people[slug(me)]||{};
-  let h=`<h1>Settings</h1><div class="card"><div class="sub">Signed in as</div><div class="big">${me}</div><button id="out">Sign out</button></div>`;
-  h+=`<div class="card"><div class="sub">Afternoon reminder if not done</div><select id="hr">${[17,18,19,20].map(x=>`<option value="${x}" ${(p.reminderHour||18)===x?"selected":""}>${x-12}:00 pm</option>`).join("")}</select></div>`;
+  let h=hi()+`<h1>Settings</h1><div class="card"><div class="sub">Signed in as</div><div class="big">${me}</div><button id="out">Sign out</button></div>`;
+  h+=`<div class="card"><div class="sub">Afternoon reminder if not done</div><select id="hr"><option value="" disabled ${p.reminderHour?"":"selected"}>Choose a time</option>${[17,18,19,20].map(x=>`<option value="${x}" ${p.reminderHour===x?"selected":""}>${x-12}:00 pm</option>`).join("")}</select></div>`;
   h+=`<div class="card"><div class="sub">Notifications on this phone: ${pushState==="on"?"on":"off"}</div><button class="${pushState==="on"?"":"pri"}" id="push">${pushState==="on"?"Turn on again (if you changed phone settings)":"Turn on notifications"}</button></div>`;
   h+=`<div class="card sub">Morning reminder is at 9:30 for the person on duty. No notifications from Friday candle lighting until Shabbat ends.</div>`;
   return h;
@@ -157,15 +171,23 @@ function render(){
     el.querySelector("#m2").onclick=()=>{authMode="new";err="";render()};
     el.querySelector("#go").onclick=()=>{if(!busy)doAuth()};
     return}
+  if(me&&peopleLoaded&&!(people[slug(me)]||{}).reminderHour){
+    document.getElementById("nav").hidden=true;
+    el.innerHTML=`<h1>Welcome, ${me}</h1><div class="card"><div class="big" style="font-size:20px">When should we remind you?</div><div class="sub">If your clean day is not done yet, we send one reminder at this time. Pick one.</div>${[17,18,19,20].map(x=>`<button class="pri" data-hr="${x}">${x-12}:00 pm</button>`).join("")}</div><div class="card sub">You also get a 9:30 morning message on your clean day. You can change this later in Settings.</div>`;
+    el.querySelectorAll("[data-hr]").forEach(b=>b.onclick=()=>{setDoc(doc(db,"people",slug(me)),{reminderHour:Number(b.dataset.hr)},{merge:true}).then(()=>{tab="set";render()}).catch(e=>{err="Could not save: "+e.message;render()})});
+    return}
   el.innerHTML=(tab==="today"?viewToday():tab==="cal"?viewCal():tab==="swaps"?viewSwaps():viewSettings())+(err?`<p id="err">${err}</p>`:"");
   const nav=document.getElementById("nav");nav.hidden=false;
   const n=swaps.filter(s=>s.status==="open").length;
   nav.innerHTML=[["today","Today"],["cal","Calendar"],["swaps","Swaps"+(n?` (${n})`:"")],["set","Settings"]].map(([k,l])=>`<button class="${tab===k?"on":""}" data-tab="${k}" style="flex:1">${l}</button>`).join("");
-  nav.querySelectorAll("button").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;err="";render()});
+  nav.querySelectorAll("button").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;err="";note="";render()});
   const q=s=>el.querySelector(s),t=todayStr();
   if(q("#done"))q("#done").onclick=()=>markDone(t).catch(e=>{err="Could not save: "+e.message;render()});
   if(q("#undo"))q("#undo").onclick=()=>undo(t);
-  if(q("#swap"))q("#swap").onclick=()=>requestSwap(t).then(()=>{tab="swaps";render()});
+  if(q("#swap"))q("#swap").onclick=()=>{swapPick=t;tab="swaps";render()};
+  if(q("#swd"))q("#swd").onchange=e=>{swapPick=e.target.value};
+  if(q("#swm"))q("#swm").oninput=e=>{swapMsg=e.target.value};
+  if(q("#swpost"))q("#swpost").onclick=()=>{const d=q("#swd").value;if(!d)return;q("#swpost").disabled=true;requestSwap(d,swapMsg).then(()=>{swapMsg="";note="Posted. The others can see it in this tab and get a notification.";render()}).catch(e=>{err="Could not post: "+e.message;render()})};
   if(q("#pm"))q("#pm").onclick=()=>{const [y,m]=viewMonth.split("-").map(Number);viewMonth=m===1?`${y-1}-12`:`${y}-${String(m-1).padStart(2,"0")}`;render()};
   if(q("#nm"))q("#nm").onclick=()=>{const [y,m]=viewMonth.split("-").map(Number);viewMonth=m===12?`${y+1}-01`:`${y}-${String(m+1).padStart(2,"0")}`;render()};
   el.querySelectorAll("[data-accept]").forEach(b=>b.onclick=()=>acceptSwap(swaps.find(s=>s.id===b.dataset.accept)));
@@ -179,12 +201,12 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 onSnapshot(collection(db,"claims"),s=>{claims={};s.forEach(d=>claims[d.id]=true);if(!user)render()},()=>{});
 let unsubs=[];
 onAuthStateChanged(auth,u=>{
-  unsubs.forEach(f=>f());unsubs=[];user=u;me=u?nameFromEmail(u.email):"";authReady=true;days={};swaps=[];people={};
+  unsubs.forEach(f=>f());unsubs=[];user=u;me=u?nameFromEmail(u.email):"";authReady=true;days={};swaps=[];people={};peopleLoaded=false;
   render();
   if(!u)return;
   if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()&&pushState!=="on")setTimeout(enablePush,1500);
   const bad=e=>{err="Cannot read data: "+e.code;render()};
   unsubs.push(onSnapshot(collection(db,"days"),s=>{days={};s.forEach(d=>days[d.id]=d.data());render()},bad));
   unsubs.push(onSnapshot(collection(db,"swaps"),s=>{swaps=s.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{}));
-  unsubs.push(onSnapshot(collection(db,"people"),s=>{people={};s.forEach(d=>people[d.id]=d.data());render()},()=>{}));
+  unsubs.push(onSnapshot(collection(db,"people"),s=>{people={};s.forEach(d=>people[d.id]=d.data());peopleLoaded=true;render()},()=>{}));
 });

@@ -2,32 +2,37 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0f172a">
+<meta name="theme-color" content="#4f46e5">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Clean Rota">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.svg">
 <title>Clean Rota</title>
 <style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#0f172a;--mute:#64748b;--acc:#4f46e5;--accink:#fff;--ok:#16a34a;--bad:#dc2626;--line:#e2e8f0;--soft:#eef2ff;--okbg:#dcfce7;--badbg:#fee2e2}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1020;--card:#151b2e;--ink:#f1f5f9;--mute:#94a3b8;--acc:#818cf8;--accink:#0b1020;--ok:#4ade80;--bad:#f87171;--line:#26304a;--soft:#1e2547;--okbg:#10361f;--badbg:#3f1519}}
 *{box-sizing:border-box}html,body{margin:0;padding:0;max-width:100%;overflow-x:hidden}
-body{font:17px/1.4 -apple-system,system-ui,Segoe UI,Roboto,sans-serif;background:#0f172a;color:#f1f5f9;padding:env(safe-area-inset-top) 12px 90px}
-h1{font-size:22px;margin:14px 0 8px}h2{font-size:18px;margin:18px 0 8px}
-.card{background:#1e293b;border-radius:16px;padding:16px;margin:10px 0}
-.big{font-size:28px;font-weight:700;margin:4px 0}.sub{color:#94a3b8;font-size:15px}
-button,select{font:inherit;min-height:52px;border-radius:14px;border:0;padding:12px 16px;width:100%;margin:6px 0;background:#334155;color:#fff}
-button.pri{background:#22c55e;color:#04210f;font-weight:700}button.warn{background:#f59e0b;color:#2a1a00;font-weight:700}
-button.sm{min-height:44px;width:auto;padding:8px 14px;margin:0}
-.nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#020617;padding:6px 6px calc(6px + env(safe-area-inset-bottom));gap:6px}
-.nav button{margin:0;min-height:54px;font-size:15px;padding:6px;background:#1e293b}.nav button.on{background:#38bdf8;color:#00131f;font-weight:700}
-.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
-.dow{text-align:center;color:#94a3b8;font-size:13px}
-.cell{min-height:58px;border-radius:10px;background:#1e293b;padding:3px;font-size:11px;line-height:1.15;overflow:hidden;position:relative;border:2px solid transparent}
-.cell b{display:block;font-size:12px}.cell.today{border-color:#38bdf8}.cell.done{background:#14532d}.cell.miss{background:#7f1d1d}.cell.off{opacity:.45}
+body{font:16px/1.45 -apple-system,system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);padding:env(safe-area-inset-top) 14px 96px}
+h1{font-size:24px;margin:10px 0 10px;letter-spacing:-.3px}h2{font-size:17px;margin:20px 0 8px;color:var(--mute);font-weight:600}
+.hi{margin-top:12px;font-size:14px;color:var(--mute)}.hi b{color:var(--acc)}
+.card{background:var(--card);border-radius:18px;padding:16px;margin:10px 0;box-shadow:0 1px 3px rgba(15,23,42,.08);border:1px solid var(--line)}
+.card.me{border-color:var(--acc);background:var(--soft)}.okbox{background:var(--okbg);border-color:var(--ok);color:var(--ink)}
+.big{font-size:26px;font-weight:700;margin:2px 0}.sub{color:var(--mute);font-size:14px}
+button,select{font:inherit;font-weight:600;min-height:50px;border-radius:14px;border:1px solid var(--line);padding:12px 16px;width:100%;margin:6px 0;background:var(--card);color:var(--ink)}
+button.pri{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+button.ghost{background:transparent;color:var(--acc);border-color:var(--acc)}
+button:disabled{opacity:.55}button.sm{min-height:44px;width:auto;padding:8px 14px;margin:0}
+.nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));gap:6px}
+.nav button{margin:0;min-height:50px;font-size:14px;padding:6px;background:transparent;border:0;color:var(--mute)}.nav button.on{background:var(--soft);color:var(--acc)}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px}
+.dow{text-align:center;color:var(--mute);font-size:12px}
+.cell{min-height:58px;border-radius:10px;background:var(--card);padding:3px;font-size:11px;line-height:1.15;overflow:hidden;border:2px solid var(--line)}
+.cell b{display:block;font-size:12px}.cell.today{border-color:var(--acc)}.cell.done{background:var(--okbg);border-color:var(--okbg)}.cell.miss{background:var(--badbg);border-color:var(--badbg)}.cell.off{opacity:.5}
 .row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;background:#334155}
-.ok{background:#16a34a}.bad{background:#b91c1c}
-input{font:inherit;width:100%;min-height:52px;border-radius:14px;border:0;padding:10px 14px;background:#334155;color:#fff}
-#err{color:#fca5a5;font-size:14px}
+.pill{display:inline-block;padding:3px 12px;border-radius:99px;font-size:13px;font-weight:600}
+.ok{background:var(--okbg);color:var(--ok)}.bad{background:var(--badbg);color:var(--bad)}
+input{font:inherit;width:100%;min-height:50px;border-radius:14px;border:1px solid var(--line);padding:10px 14px;margin:6px 0;background:var(--card);color:var(--ink)}
+#err{color:var(--bad);font-size:14px}
 </style></head><body>
 <div id="app"><p class="sub">Loading...</p></div>
 <div class="nav" id="nav" hidden></div>
