@@ -1,1 +1,35 @@
-<!doctype html><title>Clean Rota</title><p>Clean Rota coming soon.</p>
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Clean Rota">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>Clean Rota</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;padding:0;max-width:100%;overflow-x:hidden}
+body{font:17px/1.4 -apple-system,system-ui,Segoe UI,Roboto,sans-serif;background:#0f172a;color:#f1f5f9;padding:env(safe-area-inset-top) 12px 90px}
+h1{font-size:22px;margin:14px 0 8px}h2{font-size:18px;margin:18px 0 8px}
+.card{background:#1e293b;border-radius:16px;padding:16px;margin:10px 0}
+.big{font-size:28px;font-weight:700;margin:4px 0}.sub{color:#94a3b8;font-size:15px}
+button,select{font:inherit;min-height:52px;border-radius:14px;border:0;padding:12px 16px;width:100%;margin:6px 0;background:#334155;color:#fff}
+button.pri{background:#22c55e;color:#04210f;font-weight:700}button.warn{background:#f59e0b;color:#2a1a00;font-weight:700}
+button.sm{min-height:44px;width:auto;padding:8px 14px;margin:0}
+.nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#020617;padding:6px 6px calc(6px + env(safe-area-inset-bottom));gap:6px}
+.nav button{margin:0;min-height:54px;font-size:15px;padding:6px;background:#1e293b}.nav button.on{background:#38bdf8;color:#00131f;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.dow{text-align:center;color:#94a3b8;font-size:13px}
+.cell{min-height:58px;border-radius:10px;background:#1e293b;padding:3px;font-size:11px;line-height:1.15;overflow:hidden;position:relative;border:2px solid transparent}
+.cell b{display:block;font-size:12px}.cell.today{border-color:#38bdf8}.cell.done{background:#14532d}.cell.miss{background:#7f1d1d}.cell.off{opacity:.45}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;background:#334155}
+.ok{background:#16a34a}.bad{background:#b91c1c}
+input{font:inherit;width:100%;min-height:52px;border-radius:14px;border:0;padding:10px 14px;background:#334155;color:#fff}
+#err{color:#fca5a5;font-size:14px}
+</style></head><body>
+<div id="app"><p class="sub">Loading...</p></div>
+<div class="nav" id="nav" hidden></div>
+<script type="module" src="app.js"></script>
+</body></html>
