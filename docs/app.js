@@ -1,36 +1,22 @@
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,deleteUser} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {getFirestore,collection,doc,onSnapshot,setDoc,addDoc,writeBatch,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {NAMES,slug,dayNum,fromNum,dowOf,baseAssignee,kind} from "./rota.js";
+import {getFirestore,collection,doc,onSnapshot,setDoc,addDoc,writeBatch,arrayUnion,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const cfg={apiKey:"AIzaSyDrCjDE0P4Q0jsYTr91vk9B1sjpMX9iyJ4",authDomain:"clean-rota-adira.firebaseapp.com",projectId:"clean-rota-adira",storageBucket:"clean-rota-adira.firebasestorage.app",messagingSenderId:"41349612599",appId:"1:41349612599:web:f850466111ce0463a2abb2"};
 const app=initializeApp(cfg),auth=getAuth(app),db=getFirestore(app);
 
-// Short names in code. Full names live in Firestore (config/people) and replace these when loaded.
-let NAMES=["Avrumi M.","Shloime S.","Sonny F.","Ari S.","Mordechai B.","Mendy S.","Moshe V.","Ari V.","Menachem K."];
-const ANCHOR={date:"2026-11-29",idx:1}; // Sun Nov 29 = 2nd name; Mon Nov 30 = 3rd (Sonny); Tue Dec 1 = Ari S.
 const DOW=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
 
-const dayNum=s=>{const [y,m,d]=s.split("-").map(Number);return Math.round(Date.UTC(y,m-1,d)/864e5)};
-const fromNum=n=>new Date(n*864e5).toISOString().slice(0,10);
-const dowOf=s=>(dayNum(s)+4)%7; // 0=Sun
-const wi=s=>{const n=dayNum(s),d=(n+4)%7;return ((n-d)/7)*5+d};
 const todayStr=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jerusalem"}).format(new Date());
 const fmt=s=>{const d=dowOf(s),[y,m,dd]=s.split("-").map(Number);return `${DOW[d]} ${MONTHS[m-1].slice(0,3)} ${dd}`};
 
 let claims={},days={},swaps=[],people={},me="",user=null,authReady=false,tab="today",viewMonth=null,err="",authMode="signin",busy=false;
-const slug=n=>n.toLowerCase().replace(/[^a-z]/g,"");
 const emailFor=n=>slug(n)+"@cleanrota.app";
 const nameFromEmail=e=>NAMES.find(n=>slug(n)===(e||"").split("@")[0])||"";
 
-function baseAssignee(s){
-  const d=dowOf(s);
-  if(d>=5)return null; // Fri/Sat handled as group days
-  const k=((ANCHOR.idx+wi(s)-wi(ANCHOR.date))%9+9)%9;
-  return NAMES[k];
-}
 function assignee(s){const o=days[s]&&days[s].assignee;return o||baseAssignee(s)}
-function kind(s){const d=dowOf(s);return d===5?"everyone":d===6?"shabbat":"single"}
 const isDone=s=>!!(days[s]&&days[s].done);
 
 async function markDone(s){
@@ -54,6 +40,32 @@ async function acceptSwap(sw){
 }
 async function cancelSwap(sw){await setDoc(doc(db,"swaps",sw.id),{status:"cancelled"},{merge:true})}
 
+
+const VAPID="BFYb2nIGmmf4EDvIcDRpFN-TV0Rg8vh3J7APfOxruRKVZlKL1vNICJH6Ylq4jUkNrfwgVFF3J9GV_Bw1OPxYnpk";
+let pushState=localStorage.getItem("pushOn")==="1"?"on":"off";
+const b64=u=>{const p="=".repeat((4-u.length%4)%4),r=(u+p).replace(/-/g,"+").replace(/_/g,"/"),x=atob(r);return Uint8Array.from([...x].map(c=>c.charCodeAt(0)))};
+async function saveDevice(field,val){await setDoc(doc(db,"people",slug(me)),{[field]:arrayUnion(val)},{merge:true})}
+async function enablePush(){
+  err="";
+  try{
+    const P=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.PushNotifications;
+    if(P){
+      const r=await P.requestPermissions();
+      if(r.receive!=="granted"){err="Notifications are blocked. Allow them in the phone's app settings.";render();return}
+      P.addListener("registration",t=>saveDevice("fcm",t.value));
+      P.addListener("registrationError",e=>{err="Push setup failed: "+JSON.stringify(e);render()});
+      await P.register();
+    }else{
+      if(!("serviceWorker" in navigator)||!("PushManager" in window)){err="This browser can't do notifications. On iPhone: Share > Add to Home Screen, then open the app from the home screen.";render();return}
+      if(await Notification.requestPermission()!=="granted"){err="Notifications are blocked in this browser.";render();return}
+      const reg=await navigator.serviceWorker.ready;
+      const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(VAPID)});
+      await saveDevice("webSubs",JSON.stringify(sub));
+    }
+    pushState="on";localStorage.setItem("pushOn","1");
+  }catch(e){err="Could not turn on notifications: "+(e.message||e)}
+  render();
+}
 function viewToday(){
   const t=todayStr(),k=kind(t),who=assignee(t),done=isDone(t);
   let h=`<h1>Today, ${fmt(t)}</h1><div class="card">`;
@@ -103,6 +115,7 @@ function viewSettings(){
   const p=people[slug(me)]||{};
   let h=`<h1>Settings</h1><div class="card"><div class="sub">Signed in as</div><div class="big">${me}</div><button id="out">Sign out</button></div>`;
   h+=`<div class="card"><div class="sub">Afternoon reminder if not done</div><select id="hr">${[17,18,19,20].map(x=>`<option value="${x}" ${(p.reminderHour||18)===x?"selected":""}>${x-12}:00 pm</option>`).join("")}</select></div>`;
+  h+=`<div class="card"><div class="sub">Notifications on this phone: ${pushState==="on"?"on":"off"}</div><button class="${pushState==="on"?"":"pri"}" id="push">${pushState==="on"?"Turn on again (if you changed phone settings)":"Turn on notifications"}</button></div>`;
   h+=`<div class="card sub">Morning reminder is at 9:30 for the person on duty. No notifications from Friday candle lighting until Shabbat ends.</div>`;
   return h;
 }
@@ -157,6 +170,7 @@ function render(){
   if(q("#nm"))q("#nm").onclick=()=>{const [y,m]=viewMonth.split("-").map(Number);viewMonth=m===12?`${y+1}-01`:`${y}-${String(m+1).padStart(2,"0")}`;render()};
   el.querySelectorAll("[data-accept]").forEach(b=>b.onclick=()=>acceptSwap(swaps.find(s=>s.id===b.dataset.accept)));
   el.querySelectorAll("[data-cancel]").forEach(b=>b.onclick=()=>cancelSwap(swaps.find(s=>s.id===b.dataset.cancel)));
+  if(q("#push"))q("#push").onclick=enablePush;
   if(q("#out"))q("#out").onclick=()=>signOut(auth);
   if(q("#hr"))q("#hr").onchange=e=>{if(!me){err="Pick your name first.";render();return}setDoc(doc(db,"people",slug(me)),{reminderHour:Number(e.target.value)},{merge:true})};
 }
@@ -168,6 +182,7 @@ onAuthStateChanged(auth,u=>{
   unsubs.forEach(f=>f());unsubs=[];user=u;me=u?nameFromEmail(u.email):"";authReady=true;days={};swaps=[];people={};
   render();
   if(!u)return;
+  if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()&&pushState!=="on")setTimeout(enablePush,1500);
   const bad=e=>{err="Cannot read data: "+e.code;render()};
   unsubs.push(onSnapshot(collection(db,"days"),s=>{days={};s.forEach(d=>days[d.id]=d.data());render()},bad));
   unsubs.push(onSnapshot(collection(db,"swaps"),s=>{swaps=s.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{}));

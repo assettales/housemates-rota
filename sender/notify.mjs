@@ -1,0 +1,112 @@
+import admin from "firebase-admin";
+import webpush from "web-push";
+import {NAMES,slug,fromNum,dayNum,dowOf,baseAssignee,kind} from "../docs/rota.js";
+
+const DRY=process.env.DRY==="1";
+admin.initializeApp({credential:admin.credential.cert(JSON.parse(process.env.FIREBASE_SA))});
+const db=admin.firestore();
+webpush.setVapidDetails("mailto:assettalesusa@gmail.com",process.env.VAPID_PUBLIC,process.env.VAPID_PRIVATE);
+
+const now=new Date();
+const tz="Asia/Jerusalem";
+const today=new Intl.DateTimeFormat("en-CA",{timeZone:tz}).format(now);
+const hm=new Intl.DateTimeFormat("en-GB",{timeZone:tz,hour:"2-digit",minute:"2-digit",hour12:false}).format(now);
+const mins=Number(hm.slice(0,2))*60+Number(hm.slice(3,5));
+const log=(...a)=>console.log(...a);
+
+// Shabbat window from Hebcal (Jerusalem). Fallback: Fri 15:00 to Sat 19:00.
+async function shabbat(){
+  const dow=dowOf(today);
+  // Find the Friday/Saturday of this week's Shabbat
+  const fri=dow===6?fromNum(dayNum(today)-1):fromNum(dayNum(today)+((5-dow+7)%7));
+  let candle=null,havdalah=null;
+  try{
+    const r=await fetch("https://www.hebcal.com/shabbat?cfg=json&geonameid=281184&m=50&leyning=off&start="+fri+"&end="+fromNum(dayNum(fri)+1));
+    const j=await r.json();
+    for(const it of j.items||[]){
+      if(it.category==="candles")candle=new Date(it.date);
+      if(it.category==="havdalah")havdalah=new Date(it.date);
+    }
+  }catch(e){log("hebcal failed",e.message)}
+  if(!candle||!havdalah){
+    candle=new Date(fri+"T15:00:00+02:00");havdalah=new Date(fromNum(dayNum(fri)+1)+"T19:00:00+02:00");
+    log("using fallback Shabbat window");
+  }
+  return {candle,havdalah};
+}
+
+const stateRef=db.collection("state").doc("notified");
+let state=(await stateRef.get()).data()||{};
+const seen=k=>!!state[k];
+const mark=async k=>{state[k]=Date.now();if(!DRY)await stateRef.set({[k]:state[k]},{merge:true})};
+
+const peopleSnap=await db.collection("people").get();
+const people={};peopleSnap.forEach(d=>people[d.id]=d.data());
+
+async function sendTo(names,title,body){
+  for(const n of names){
+    const p=people[slug(n)];if(!p){log("no device record for",n);continue}
+    for(const t of p.fcm||[]){
+      if(DRY){log("DRY fcm",n,title,body);continue}
+      try{await admin.messaging().send({token:t,notification:{title,body},android:{priority:"high"}})}
+      catch(e){log("fcm fail",n,e.code)}
+    }
+    for(const s of p.webSubs||[]){
+      if(DRY){log("DRY web",n,title,body);continue}
+      try{await webpush.sendNotification(JSON.parse(s),JSON.stringify({title,body}))}
+      catch(e){log("web fail",n,e.statusCode)}
+    }
+  }
+}
+
+const {candle,havdalah}=await shabbat();
+const inShabbat=now>=candle&&now<havdalah;
+log("now",now.toISOString(),"today",today,"dow",dowOf(today),"candle",candle.toISOString(),"havdalah",havdalah.toISOString(),"inShabbat",inShabbat);
+if(inShabbat){log("Shabbat: nothing sent");process.exit(0)}
+
+const dayDoc=async d=>(await db.collection("days").doc(d).get()).data()||{};
+const d0=dowOf(today),k0=kind(today);
+const dd=await dayDoc(today);
+const assignee=dd.assignee||baseAssignee(today);
+
+// 9:30 morning
+if(mins>=570&&mins<840&&!seen(today+":morning")){
+  if(k0==="single"&&assignee){await sendTo([assignee],"Clean Rota","Today is your clean day, "+assignee.split(" ")[0]+".")}
+  else if(k0==="everyone"){await sendTo(NAMES,"Clean Rota","Everyone cleans today, before Shabbat.")}
+  if(k0!=="shabbat")await mark(today+":morning");
+}
+// afternoon reminder per person if not done
+if(k0==="single"&&assignee&&!dd.done){
+  const h=(people[slug(assignee)]||{}).reminderHour||18;
+  if(mins>=h*60&&mins<h*60+180&&!seen(today+":afternoon")){
+    await sendTo([assignee],"Clean Rota","Reminder: you have not marked your clean as done.");
+    await mark(today+":afternoon");
+  }
+}
+// Motzei Shabbat: everyone cleans (Saturday evening, after havdalah)
+if(d0===6&&now>=new Date(havdalah.getTime()+5*60000)&&!seen(today+":motzei")){
+  await sendTo(NAMES,"Clean Rota","Shabbat is over. Everyone cleans tonight.");
+  await mark(today+":motzei");
+}
+// Swap requests and done events
+const sw=await db.collection("swaps").get();
+for(const d of sw.docs){
+  const s=d.data();
+  if(s.status==="open"&&!seen("swap:"+d.id)){
+    await sendTo(NAMES.filter(n=>n!==s.from),"Clean Rota",s.from+" can't clean on "+s.date+". Open the app to take it.");
+    await mark("swap:"+d.id);
+  }
+  if(s.status==="accepted"&&!seen("swapacc:"+d.id)){
+    await sendTo([s.from],"Clean Rota",s.acceptedBy+" took your day "+s.date+".");
+    await mark("swapacc:"+d.id);
+  }
+}
+const days=await db.collection("days").where("done","==",true).get();
+for(const d of days.docs){
+  const v=d.data();
+  if(d.id>=fromNum(dayNum(today)-2)&&!seen("done:"+d.id)){
+    await sendTo(NAMES.filter(n=>n!==v.doneBy),"Clean Rota",(v.doneBy||"Someone")+" cleaned ("+d.id+"). Done.");
+    await mark("done:"+d.id);
+  }
+}
+log("run complete");
