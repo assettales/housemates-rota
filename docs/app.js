@@ -222,6 +222,8 @@ function viewSettings(){
   let h=hi()+`<h1>Settings</h1><div class="card"><div class="sub">Signed in as</div><div class="big">${me}</div><button id="out">Sign out</button></div>`;
   h+=`<div class="card"><div class="sub">Afternoon reminders if your day is not done. Pick one or more.</div><div class="chips">${chips(hoursOf(p))}</div></div>`;
   h+=`<div class="card"><div class="sub">Notifications on this phone: ${pushState==="on"?"on":"off"}</div><button class="${pushState==="on"?"":"pri"}" id="push">${pushState==="on"?"Turn on again (if you changed phone settings)":"Turn on notifications"}</button></div>`;
+  const LN=window.Capacitor&&window.Capacitor.isPluginAvailable&&window.Capacitor.isPluginAvailable("LocalNotifications");
+  if(LN)h+=`<div class="card"><div class="big" style="font-size:18px">Test on this phone</div><div class="sub">Shows a notification made by the phone itself, 1 minute after you tap. It does not use the internet. Put the app in the background after tapping.</div><button class="pri" id="ltest">Test notification (in 1 minute)</button><div class="sub" id="ltmsg"></div></div>`;
   if(isAndroid)h+=batteryHelp();
   h+=`<div class="card sub">Morning reminder is at 9:30 for the person on duty. No notifications from Friday candle lighting until Shabbat ends.</div>`;
   return h;
@@ -329,6 +331,20 @@ async function battRefresh(){
   try{const r=await B.status();el.textContent=r.unrestricted?"Background running: ON":"Background running: OFF";el.className="status "+(r.unrestricted?"ok":"bad")}catch(e){el.textContent="Could not check"}
 }
 document.addEventListener("click",async e=>{
+  const lt=e.target.closest&&e.target.closest("#ltest");
+  if(lt){
+    const m=document.getElementById("ltmsg"),L=window.Capacitor.Plugins.LocalNotifications;
+    try{
+      const pr=await L.requestPermissions();
+      if(pr.display!=="granted"){m.textContent="Notifications are blocked for this app in phone settings.";return}
+      try{await L.createChannel({id:"rota_test",name:"Clean Rota test",description:"Test notification",importance:5,visibility:1,vibration:true})}catch(_){}
+      const at=new Date(Date.now()+60000);
+      await L.schedule({notifications:[{id:7001,title:"Clean Rota",body:"Test: notification shown by this phone itself.",channelId:"rota_test",schedule:{at,allowWhileIdle:true}}]});
+      const t=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Jerusalem",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}).format(at);
+      m.textContent="Scheduled for "+t+". Press Home now and wait.";
+    }catch(x){m.textContent="Could not schedule: "+(x&&x.message||x)}
+    return;
+  }
   const bo=e.target.closest&&e.target.closest("#battopen");
   if(bo){const m=document.getElementById("battmsg");try{await nat().open();if(m)m.textContent="Find Clean Rota, then choose Unrestricted or Don't optimize. Come back here after."}catch(x){if(m)m.textContent="Could not open settings. Use the steps below."}return}
   const b=e.target.closest&&e.target.closest("#batt");if(!b)return;
