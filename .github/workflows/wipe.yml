@@ -1,0 +1,26 @@
+name: Wipe test account
+on:
+  workflow_dispatch:
+    inputs:
+      slugs:
+        description: "Comma-separated name slugs to wipe, e.g. sonnyf"
+        required: true
+      dry:
+        description: "1 = list only"
+        default: "1"
+jobs:
+  wipe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install --silent firebase-admin
+        working-directory: sender
+      - run: node wipe.mjs
+        working-directory: sender
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          SLUGS: ${{ github.event.inputs.slugs }}
+          DRY: ${{ github.event.inputs.dry }}
