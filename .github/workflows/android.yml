@@ -22,6 +22,9 @@ jobs:
           D=android/app/src/main/java/com/housemates/rota
           mkdir -p "$D"
           cp android-extra/*.java "$D"/
+          M=android/app/src/main/AndroidManifest.xml
+          grep -q REQUEST_IGNORE_BATTERY_OPTIMIZATIONS "$M" || sed -i 's#<application#<uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />\n    <application#' "$M"
+          grep -n 'BATTERY' "$M"
       - name: Firebase config (optional)
         env:
           GSJ: ${{ secrets.GOOGLE_SERVICES_JSON }}

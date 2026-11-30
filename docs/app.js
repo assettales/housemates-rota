@@ -45,6 +45,11 @@ const VAPID="BFYb2nIGmmf4EDvIcDRpFN-TV0Rg8vh3J7APfOxruRKVZlKL1vNICJH6Ylq4jUkNrfw
 let pushState=localStorage.getItem("pushOn")==="1"?"on":"off";
 const b64=u=>{const p="=".repeat((4-u.length%4)%4),r=(u+p).replace(/-/g,"+").replace(/_/g,"/"),x=atob(r);return Uint8Array.from([...x].map(c=>c.charCodeAt(0)))};
 async function saveDevice(field,val){await setDoc(doc(db,"people",slug(me)),{[field]:arrayUnion(val)},{merge:true})}
+async function askBattery(){
+  const B=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Battery;
+  if(!B)return;
+  try{const s=await B.status();if(!s.unrestricted&&!localStorage.getItem("battAsked")){localStorage.setItem("battAsked","1");await B.request()}}catch(_){}
+}
 async function enablePush(){
   err="";
   try{
@@ -55,6 +60,7 @@ async function enablePush(){
       P.addListener("registration",t=>saveDevice("fcm",t.value));
       P.addListener("registrationError",e=>{err="Push setup failed: "+JSON.stringify(e);render()});
       await P.register();
+      await askBattery();
     }else{
       if(!("serviceWorker" in navigator)||!("PushManager" in window)){err="This browser can't do notifications. On iPhone: Share > Add to Home Screen, then open the app from the home screen.";render();return}
       if(await Notification.requestPermission()!=="granted"){err="Notifications are blocked in this browser.";render();return}
@@ -128,7 +134,7 @@ function viewSwaps(){
 }
 const isAndroid=/Android/i.test(navigator.userAgent);
 const nativeBattery=()=>window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Battery;
-const batteryHelp=()=>`<div class="card"><div class="big" style="font-size:18px">Keep reminders reliable</div><div class="sub">Android can put the app to sleep and block notifications.</div><button class="pri" id="batt">Open battery setting</button><div class="sub" id="battmsg"></div><div class="sub" style="margin-top:8px">If that does not open, do it by hand:</div><ol class="steps"><li>Press and hold the Clean Rota icon, tap <b>App info</b>.</li><li>Tap <b>Battery</b>.</li><li>Choose <b>Unrestricted</b> (on some phones: <b>Don't optimize</b> or <b>No restrictions</b>).</li><li>On Xiaomi, Oppo, Huawei or OnePlus also turn on <b>Autostart</b>.</li></ol><div class="sub">The app can't open this setting for you. Android only allows it from the phone's own settings.</div></div>`;
+const batteryHelp=()=>`<div class="card"><div class="big" style="font-size:18px">Keep reminders reliable</div><div class="sub">Android can put the app to sleep and block notifications.</div><button class="pri" id="batt">Allow background running</button><div class="sub" id="battmsg"></div><div class="sub" style="margin-top:8px">If that does not open, do it by hand:</div><ol class="steps"><li>Press and hold the Clean Rota icon, tap <b>App info</b>.</li><li>Tap <b>Battery</b>.</li><li>Choose <b>Unrestricted</b> (on some phones: <b>Don't optimize</b> or <b>No restrictions</b>).</li><li>On Xiaomi, Oppo, Huawei or OnePlus also turn on <b>Autostart</b>.</li></ol><div class="sub">The app can't open this setting for you. Android only allows it from the phone's own settings.</div></div>`;
 function viewSettings(){
   const p=people[slug(me)]||{};
   let h=hi()+`<h1>Settings</h1><div class="card"><div class="sub">Signed in as</div><div class="big">${me}</div><button id="out">Sign out</button></div>`;
@@ -186,7 +192,7 @@ function render(){
     return}
   if(me&&peopleLoaded&&!localStorage.getItem("setup_"+slug(me))){
     document.getElementById("nav").hidden=true;
-    el.innerHTML=`<h1>Last step</h1><div class="card"><div class="big" style="font-size:18px">1. Notifications</div><div class="sub">Needed for the 9:30 message, reminders and swaps.</div><button class="${pushState==="on"?"":"pri"}" id="push">${pushState==="on"?"Notifications are on":"Turn on notifications"}</button></div>${isAndroid?batteryHelp().replace("Keep reliable","").replace("Keep reminders reliable","2. Battery"):""}<button class="pri" id="fin">${isAndroid?"I did both, finish":"Finish"}</button>`+(err?`<p id="err">${err}</p>`:"");
+    el.innerHTML=`<h1>Last step</h1><div class="card"><div class="big" style="font-size:18px">1. Notifications</div><div class="sub">Needed for the 9:30 message, reminders and swaps.</div><button class="${pushState==="on"?"":"pri"}" id="push">${pushState==="on"?"Notifications are on":"Turn on notifications"}</button><div class="sub">On Android this also asks to allow background running, so reminders arrive on time.</div></div>${isAndroid?batteryHelp().replace("Keep reliable","").replace("Keep reminders reliable","2. Battery"):""}<button class="pri" id="fin">${isAndroid?"I did both, finish":"Finish"}</button>`+(err?`<p id="err">${err}</p>`:"");
     el.querySelector("#push").onclick=enablePush;
     el.querySelector("#fin").onclick=()=>{localStorage.setItem("setup_"+slug(me),"1");tab="today";render()};
     return}
@@ -221,7 +227,7 @@ function render(){
 document.addEventListener("click",e=>{
   const b=e.target.closest&&e.target.closest("#batt");if(!b)return;
   const m=document.getElementById("battmsg"),P=nativeBattery();
-  if(P){P.open().catch(()=>{if(m)m.textContent="Could not open it. Use the steps below."})}
+  if(P){P.request().catch(()=>{if(m)m.textContent="Could not open it. Use the steps below."})}
   else{if(m)m.textContent="If nothing opened, this installed app is an older version. Use the steps below, or install the newest APK.";
     location.href="intent:#Intent;action=android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS;end"}
 });

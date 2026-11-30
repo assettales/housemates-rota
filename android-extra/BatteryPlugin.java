@@ -21,6 +21,23 @@ public class BatteryPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void request(PluginCall call) {
+        try {
+            PowerManager pm = (PowerManager) getContext().getSystemService(android.content.Context.POWER_SERVICE);
+            if (pm != null && pm.isIgnoringBatteryOptimizations(getContext().getPackageName())) {
+                call.resolve();
+                return;
+            }
+            Intent i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getContext().getPackageName()));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(i);
+            call.resolve();
+        } catch (Exception e) {
+            open(call);
+        }
+    }
+
+    @PluginMethod
     public void open(PluginCall call) {
         try {
             Intent i = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
