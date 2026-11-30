@@ -21,6 +21,7 @@ jobs:
         working-directory: sender
         env:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          FULLNAMES: ${{ secrets.FULLNAMES }}
           SETA: ${{ github.event.inputs.seta }}
           DELDAY: ${{ github.event.inputs.delday }}
           DELSWAPS: ${{ github.event.inputs.delswaps }}

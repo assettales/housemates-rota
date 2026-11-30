@@ -36,11 +36,12 @@ async function requestSwap(s,msg){
 }
 async function acceptSwap(sw){
   const t=todayStr();let mine=null;
+  if(sw.date<t||isDone(sw.date)){err="That day is already past or done.";render();return}
   for(let i=1;i<=30;i++){const s=fromNum(dayNum(sw.date)+i);if(kind(s)==="single"&&assignee(s)===me&&!isDone(s)){mine=s;break}}
   if(!mine){err="You have no upcoming day within 30 days to swap with.";render();return}
   const b=writeBatch(db);
-  b.set(doc(db,"days",sw.date),{assignee:me},{merge:true});
-  b.set(doc(db,"days",mine),{assignee:sw.from},{merge:true});
+  b.set(doc(db,"days",sw.date),{assignee:me,swappedFrom:sw.from},{merge:true});
+  b.set(doc(db,"days",mine),{assignee:sw.from,swappedFrom:me},{merge:true});
   b.update(doc(db,"swaps",sw.id),{status:"accepted",acceptedBy:me,swappedWith:mine});
   await b.commit();
 }
@@ -126,7 +127,8 @@ const HOURS=[16,17,18,19,20];
 const hoursOf=p=>p.reminderHours&&p.reminderHours.length?p.reminderHours:(p.reminderHour?[p.reminderHour]:[]);
 const chips=sel=>HOURS.map(x=>`<button class="chip ${sel.includes(x)?"on":""}" data-h="${x}">${x-12}:00 pm</button>`).join("")+`<button class="chip ${sel.length===HOURS.length?"on":""}" data-hall="1">Select all</button>`;
 const saveHours=arr=>setDoc(doc(db,"people",slug(me)),{reminderHours:arr,reminderHour:arr[0]},{merge:true});
-const hi=()=>`<div class="hi">Signed in as <b>${me||"..."}</b></div>`;
+const full=n=>n?((people[slug(n)]||{}).fullName||n):"";
+const hi=()=>`<div class="hi">Signed in as <b>${full(me)||"..."}</b></div>`;
 function myOpenDays(){
   const t=todayStr(),out=[];
   for(let i=0;i<=30;i++){const s=fromNum(dayNum(t)+i);
@@ -135,20 +137,26 @@ function myOpenDays(){
 }
 function viewToday(){
   const t=todayStr(),k=kind(t),who=assignee(t),done=isDone(t),mine=k==="single"&&who===me;
+  const sf=days[t]&&days[t].swappedFrom;
   let h=hi()+`<h1>Today, ${fmt(t)}</h1><div class="card hero">`;
   if(k==="shabbat")h+=`<div class="big">Shabbat</div><div class="sub">No cleaning today. Everyone cleans after Shabbat ends.</div>`;
   else{
-    h+=k==="everyone"?`<div class="sub">On duty today</div><div class="big">Everyone</div>`:`<div class="sub">On duty today</div><div class="big">${who}</div>${mine?`<div class="sub">That's you.</div>`:""}`;
+    h+=`<div class="sub">On duty today</div><div class="big">${k==="everyone"?"Everyone":full(who)}</div>`;
+    if(k==="single"&&sf&&sf!==who)h+=`<div class="sub">&#8644; swapped from ${full(sf)}</div>`;
+    if(mine)h+=`<div class="sub">That's you.</div>`;
     if(done&&days[t].doneBy===me)h+=`<div class="cheer">&#127881; Congratulations, thank you!</div>`;
-    h+=`<p><span class="pill ${done?"ok":"bad"}">${done?"Done by "+days[t].doneBy:"Not done yet"}</span></p>`;
+    h+=done?`<div class="status ok">Done by ${full(days[t].doneBy)}</div>`:`<div class="status bad">Not done yet</div>`;
+    if(done&&k==="single"&&days[t].doneBy!==who)h+=`<div class="sub">Scheduled: ${full(who)}</div>`;
     if(done)h+=(k==="everyone"||mine||days[t].doneBy===me)?`<button class="sm" id="undo">Undo</button>`:"";
     else if(k==="everyone"||mine)h+=`<div class="slide" id="slide"><div class="slabel">Slide to ${k==="everyone"?"say you cleaned":"mark done"}</div><div class="thumb" id="thumb">&#10140;</div></div>`;
-    else h+=`<button disabled>Not your day</button>`;
-    if(!done&&mine)h+=`<button class="ghost" id="swap">Can't today? Post a swap</button>`;
+    if(!done&&mine)h+=`<button class="ghost" id="swap">Can't today? Ask for a swap</button>`;
   }
   h+=`</div>`;
   h+=`<h2>Coming up</h2>`;
-  for(let i=1;i<=7;i++){const s=fromNum(dayNum(t)+i);const kk=kind(s),w=assignee(s);h+=`<div class="card row ${kk==="single"&&w===me?"me":""}"><div>${fmt(s)}</div><b>${kk==="single"?(w===me?"You":w):kk==="everyone"?"Everyone":"Shabbat (all after)"}</b></div>`}
+  for(let i=1;i<=7;i++){
+    const s=fromNum(dayNum(t)+i),kk=kind(s),w=assignee(s),f=days[s]&&days[s].swappedFrom;
+    h+=`<div class="card row ${kk==="single"&&w===me?"me":""}"><div>${fmt(s)}</div><b>${kk==="single"?(w===me?"You":full(w)):kk==="everyone"?"Everyone":"Shabbat (all after)"}</b>${kk==="single"&&f&&f!==w?`<div class="sub" style="width:100%">&#8644; swapped from ${f===me?"you":full(f)}</div>`:""}</div>`;
+  }
   return h;
 }
 function viewCal(){
@@ -160,11 +168,13 @@ function viewCal(){
   for(let i=0;i<lead;i++)h+=`<div></div>`;
   for(let d=1;d<=dim;d++){
     const s=`${viewMonth}-${String(d).padStart(2,"0")}`,k=kind(s),past=s<t,done=isDone(s);
-    const label=k==="single"?(assignee(s)===me?"You":assignee(s).startsWith("Ari")?assignee(s):assignee(s).split(" ")[0]):k==="everyone"?"All":"Rest";
+    const sw=days[s]&&days[s].swappedFrom&&days[s].swappedFrom!==assignee(s)?"&#8644;":"";
+    const by=done&&k==="single"&&days[s].doneBy&&days[s].doneBy!==assignee(s)?"<br>by "+full(days[s].doneBy).split(" ")[0]:"";
+    const label=sw+(k==="single"?(assignee(s)===me?"You":assignee(s).startsWith("Ari")?assignee(s):assignee(s).split(" ")[0]):k==="everyone"?"All":"Rest");
     const cls=["cell",s===t?"today":"",done?"done":"",(past&&!done&&k!=="shabbat")?"miss":"",k==="shabbat"?"off":"",(k==="single"&&assignee(s)===me)?"mine":""].join(" ");
-    h+=`<div class="cell ${cls}"><b>${d}</b>${label}${done?"<br>done":""}</div>`;
+    h+=`<div class="cell ${cls}"><b>${d}</b>${label}${done?"<br>done"+by:""}</div>`;
   }
-  h+=`</div><p class="sub">Green = done. Red = missed. Shabbat evening: everyone cleans.</p>`;
+  h+=`</div><p class="sub">Green = done. Red = missed. &#8644; = swapped. Shabbat evening: everyone cleans.</p>`;
   return h;
 }
 function viewSwaps(){
@@ -186,10 +196,10 @@ function viewSwaps(){
   h+=`</div><h2>Open requests from others</h2>`;
   if(!others.length)h+=`<div class="card sub">No open swap requests from others.</div>`;
   for(const s of others){
-    h+=`<div class="card"><b>${s.from}</b> can't clean on <b>${fmt(s.date)}</b>${s.msg?`<div class="sub">"${s.msg.replace(/</g,"&lt;")}"</div>`:""}<button class="pri" data-accept="${s.id}">I'll take it</button></div>`;
+    h+=`<div class="card"><b>${full(s.from)}</b> can't clean on <b>${fmt(s.date)}</b>${s.msg?`<div class="sub">"${s.msg.replace(/</g,"&lt;")}"</div>`:""}<button class="pri" data-accept="${s.id}">I'll take it</button></div>`;
   }
   const rec=swaps.filter(s=>s.status==="accepted").sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).slice(0,5);
-  if(rec.length){h+=`<h2>Recent swaps</h2>`;for(const s of rec)h+=`<div class="card sub">${s.acceptedBy} took ${fmt(s.date)} from ${s.from}</div>`}
+  if(rec.length){h+=`<h2>Recent swaps</h2>`;for(const s of rec)h+=`<div class="card sub">${full(s.acceptedBy)} took ${fmt(s.date)} from ${full(s.from)}</div>`}
   return h;
 }
 const isAndroid=/Android/i.test(navigator.userAgent);
@@ -300,10 +310,12 @@ document.addEventListener("click",async e=>{
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 onSnapshot(collection(db,"claims"),s=>{claims={};s.forEach(d=>claims[d.id]=true);if(!user)render()},()=>{});
 let unsubs=[];
+let hiddenAt=0;
+document.addEventListener("visibilitychange",()=>{if(document.hidden)hiddenAt=Date.now();else if(user&&hiddenAt&&Date.now()-hiddenAt>30000){tab="today";err="";note="";render()}});
 setTimeout(checkUpdate,2000);
 setTimeout(()=>{if(me)reportApp()},6000);
 onAuthStateChanged(auth,u=>{
-  unsubs.forEach(f=>f());unsubs=[];user=u;me=u?nameFromEmail(u.email):"";authReady=true;days={};swaps=[];people={};peopleLoaded=false;
+  unsubs.forEach(f=>f());unsubs=[];if(u)tab="today";user=u;me=u?nameFromEmail(u.email):"";authReady=true;days={};swaps=[];people={};peopleLoaded=false;
   render();
   if(!u)return;
   if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()&&pushState!=="on")setTimeout(enablePush,1500);
