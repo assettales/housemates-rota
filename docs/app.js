@@ -60,37 +60,54 @@ let pushState=localStorage.getItem("pushOn")==="1"?"on":"off";
 const b64=u=>{const p="=".repeat((4-u.length%4)%4),r=(u+p).replace(/-/g,"+").replace(/_/g,"/"),x=atob(r);return Uint8Array.from([...x].map(c=>c.charCodeAt(0)))};
 async function saveDevice(field,val){await setDoc(doc(db,"people",slug(me)),{[field]:arrayUnion(val)},{merge:true})}
 const APK_URL="https://github.com/assettales/housemates-rota/releases/download/latest/CleanRota.apk";
-let updateAvail=false,updState="idle",updPct=0,updHooked=false;
+let updateAvail=false,updState="idle",updPct=0,updHooked=false,updMsg="",updSlow=false,curBuild=0,chkMsg="";
 const nat=()=>window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Battery;
 const updateCard=()=>{
   if(!updateAvail)return "";
   const b=updState==="dl"?`<div class="bar"><div style="width:${updPct}%"></div></div><div class="sub">Downloading ${updPct}%</div>`
     :updState==="perm"?`<div class="sub">Allow installs from Clean Rota in the screen that opened, come back, then tap Install.</div><button class="pri" id="upd">Install</button>`
     :`<div class="sub">The update downloads here, then Android asks you to confirm the install.</div><button class="pri" id="upd">Update the app</button>`;
-  return `<div class="card okbox"><b>Update available</b>${b}${updState==="err"?`<div id="err">Download failed. Try again.</div>`:""}</div>`;
+  const st=updMsg?`<div class="sub" id="updmsg">${updMsg}</div>`:"";
+  const alt=(updState==="err"||updState==="nodl"||updSlow)?`<button id="updweb" style="margin-top:8px">Download in the browser instead</button><div class="sub">When it finishes, open the file from your notifications or Downloads and tap Install. Your data stays.</div>`:"";
+  return `<div class="card okbox"><b>Update available</b>${b}${st}${alt}</div>`;
 };
+function openApkInBrowser(){
+  const B=nat();
+  const f=()=>{try{window.open(APK_URL,"_blank")}catch(_){location.href=APK_URL}};
+  if(B&&B.openUrl){B.openUrl({url:APK_URL}).catch(f)}else f();
+}
 async function doUpdate(){
-  const B=nat();if(!B||!B.download){return}
+  const B=nat();
+  if(!B||!B.download){updState="nodl";updMsg="This app version cannot download updates by itself.";render();return}
   try{
     if(updState!=="perm"){
       if(!updHooked){updHooked=true;B.addListener("progress",e=>{updPct=e.pct;render()})}
-      updState="dl";updPct=0;render();
+      updState="dl";updPct=0;updSlow=false;updMsg="Starting download...";render();
+      setTimeout(()=>{if(updState==="dl"&&updPct===0){updSlow=true;updMsg="Still at 0%. Use the browser download below if it does not move.";render()}},20000);
       await B.download({url:APK_URL});
+      updMsg="Download finished. Opening the installer...";render();
     }
     const r=await B.install();
-    updState=r&&r.needsPermission?"perm":"idle";
-  }catch(e){updState="err"}
+    if(r&&r.needsPermission){updState="perm";updMsg="Android needs your OK to install from this app. Allow it, come back and tap Install."}
+    else{updState="idle";updSlow=false;updMsg="Installer opened. Tap Install in it. Nothing opened? Tap Update the app again."}
+  }catch(e){updState="err";updMsg="Failed: "+((e&&e.message)||e)}
   render();
 }
-async function checkUpdate(){
-  const B=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Battery;
-  if(!B||!B.version)return;
+async function checkUpdate(manual){
+  const B=nat();
+  if(!B||!B.version){if(manual){chkMsg="This is the web version. It updates by itself.";render()}return}
+  if(manual){chkMsg="Checking...";render()}
   try{
-    const mine=(await B.version()).code;
+    curBuild=(await B.version()).code;
     const r=await fetch("https://api.github.com/repos/assettales/housemates-rota/releases/tags/latest",{cache:"no-store"});
+    if(!r.ok)throw new Error("server answered "+r.status);
     const m=/build=(\d+)/.exec((await r.json()).body||"");
-    if(m&&Number(m[1])>mine){updateAvail=true;render()}
-  }catch(_){}
+    if(!m)throw new Error("no version info");
+    const n=Number(m[1]);
+    if(n>curBuild){updateAvail=true;chkMsg="Update available: build "+n+" (you have build "+curBuild+"). Tap Update the app at the top."}
+    else chkMsg="You have the latest version (build "+curBuild+").";
+    render();
+  }catch(e){if(manual){chkMsg="Could not check: "+((e&&e.message)||e);render()}}
 }
 async function askBattery(force){
   const B=nat();
@@ -108,6 +125,20 @@ async function reportApp(){
     await setDoc(doc(db,"people",slug(me)),{appInfo:{native:!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()),battery:!!B,build,at:Date.now()}},{merge:true});
   }catch(_){}
 }
+function hookFg(){
+  try{const P=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.PushNotifications;
+    if(P&&!window.__fgHooked){window.__fgHooked=1;P.addListener("pushNotificationReceived",n=>showBanner(n&&n.title,n&&n.body))}}catch(_){}
+}
+function showBanner(title,body){
+  try{
+    const old=document.getElementById("fgbanner");if(old)old.remove();
+    const d=document.createElement("div");d.id="fgbanner";
+    d.style.cssText="position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:9999;background:#0f766e;color:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 6px 20px rgba(0,0,0,.25);font-size:15px";
+    const t=document.createElement("b");t.textContent=title||"Clean Rota";const br=document.createElement("div");br.textContent=body||"";
+    d.appendChild(t);d.appendChild(br);d.onclick=()=>d.remove();document.body.appendChild(d);
+    setTimeout(()=>{if(d.parentNode)d.remove()},10000);
+  }catch(_){}
+}
 async function enablePush(){
   err="";
   try{
@@ -116,6 +147,7 @@ async function enablePush(){
       const r=await P.requestPermissions();
       if(r.receive!=="granted"){err="Notifications are blocked. Allow them in the phone's app settings.";render();return}
       P.addListener("registration",t=>saveDevice("fcm",t.value));
+      hookFg();
       P.addListener("registrationError",e=>{err="Push setup failed: "+JSON.stringify(e);render()});
       await P.register();
       await askBattery();
@@ -224,6 +256,7 @@ function viewSettings(){
   h+=`<div class="card"><div class="sub">Notifications on this phone: ${pushState==="on"?"on":"off"}</div><button class="${pushState==="on"?"":"pri"}" id="push">${pushState==="on"?"Turn on again (if you changed phone settings)":"Turn on notifications"}</button></div>`;
   const LN=window.Capacitor&&window.Capacitor.isPluginAvailable&&window.Capacitor.isPluginAvailable("LocalNotifications");
   if(LN)h+=`<div class="card"><div class="big" style="font-size:18px">Test on this phone</div><div class="sub">Shows a notification made by the phone itself, 1 minute after you tap. It does not use the internet. Put the app in the background after tapping.</div><button class="pri" id="ltest">Test notification (in 1 minute)</button><div class="sub" id="ltmsg"></div></div>`;
+  h+=`<div class="card"><div class="big" style="font-size:18px">App version</div><div class="sub">${curBuild?"Installed: build "+curBuild:"Version info appears in the Android app."}</div><button id="chk">Check for updates</button><div class="sub" id="chkmsg">${chkMsg}</div></div>`;
   if(isAndroid)h+=batteryHelp();
   h+=`<div class="card sub">Morning reminder is at 9:30 for the person on duty. No notifications from Friday candle lighting until Shabbat ends.</div>`;
   return h;
@@ -268,7 +301,7 @@ async function doAuth(){
   busy=false;render();
 }
 const svg=p=>`<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
-const ICON={today:svg('<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>'),cal:svg('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>'),swaps:svg('<path d="M4 8h14l-3-3M20 16H6l3 3"/>'),set:svg('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>')};
+const ICON={today:svg('<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>'),cal:svg('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>'),swaps:svg('<path d="M4 8h14l-3-3M20 16H6l3 3"/>'),set:svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>')};
 function render(){
   if(dragging){dirty=true;return}
   const el=document.getElementById("app");
@@ -319,6 +352,8 @@ function render(){
   if(q("#battstat"))battRefresh();
   if(q("#push"))q("#push").onclick=enablePush;
   if(q("#upd"))q("#upd").onclick=doUpdate;
+  if(q("#updweb"))q("#updweb").onclick=openApkInBrowser;
+  if(q("#chk"))q("#chk").onclick=()=>checkUpdate(true);
   if(q("#out"))q("#out").onclick=()=>signOut(auth);
   const togg=arr=>{if(!arr.length){err="Keep at least one time.";render();return}err="";saveHours(arr)};
   el.querySelectorAll(".chips [data-h]").forEach(b=>b.onclick=()=>{const cur=hoursOf(people[slug(me)]||{}),x=Number(b.dataset.h);togg(cur.includes(x)?cur.filter(v=>v!==x):[...cur,x].sort())});
@@ -362,13 +397,13 @@ let unsubs=[];
 let hiddenAt=0;
 document.addEventListener("visibilitychange",()=>{if(document.hidden){hiddenAt=Date.now();tab="today";err="";note=""}else if(user){render();setTimeout(battRefresh,300)}});
 window.addEventListener("pagehide",()=>{tab="today"});
-setTimeout(checkUpdate,2000);
+setTimeout(()=>checkUpdate(false),2000);
 setTimeout(()=>{if(me)reportApp()},6000);
 onAuthStateChanged(auth,u=>{
   unsubs.forEach(f=>f());unsubs=[];if(u)tab="today";user=u;me=u?nameFromEmail(u.email):"";authReady=true;days={};swaps=[];people={};peopleLoaded=false;
   render();
   if(!u)return;
-  if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()&&pushState!=="on")setTimeout(enablePush,1500);
+  if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()){hookFg();if(pushState!=="on")setTimeout(enablePush,1500)}
   // A new sign-up creates its name claim a moment after the login. Listeners started before the claim
   // exists are refused and stay dead, so retry until they work.
   let alive=true;unsubs.push(()=>{alive=false});
