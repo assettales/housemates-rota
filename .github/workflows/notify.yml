@@ -1,0 +1,29 @@
+name: Rota notifications
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry:
+        description: "Dry run (no sends, no state writes)"
+        default: "0"
+concurrency:
+  group: notify
+  cancel-in-progress: false
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install --silent
+        working-directory: sender
+      - run: node notify.mjs
+        working-directory: sender
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          VAPID_PUBLIC: BFYb2nIGmmf4EDvIcDRpFN-TV0Rg8vh3J7APfOxruRKVZlKL1vNICJH6Ylq4jUkNrfwgVFF3J9GV_Bw1OPxYnpk
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+          DRY: ${{ github.event.inputs.dry }}
