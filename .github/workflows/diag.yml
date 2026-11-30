@@ -1,5 +1,11 @@
 name: Diag
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      seta:
+        default: ""
+      delday:
+        default: ""
 jobs:
   d:
     runs-on: ubuntu-latest
@@ -13,3 +19,5 @@ jobs:
         working-directory: sender
         env:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          SETA: ${{ github.event.inputs.seta }}
+          DELDAY: ${{ github.event.inputs.delday }}

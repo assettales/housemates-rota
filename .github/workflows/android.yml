@@ -17,6 +17,11 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - run: npm install
       - run: npx cap add android
+      - name: Native battery-settings plugin
+        run: |
+          D=android/app/src/main/java/com/housemates/rota
+          mkdir -p "$D"
+          cp android-extra/*.java "$D"/
       - name: Firebase config (optional)
         env:
           GSJ: ${{ secrets.GOOGLE_SERVICES_JSON }}

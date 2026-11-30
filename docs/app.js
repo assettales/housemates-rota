@@ -6,6 +6,7 @@ import {getFirestore,collection,doc,onSnapshot,setDoc,addDoc,writeBatch,arrayUni
 const cfg={apiKey:"AIzaSyDrCjDE0P4Q0jsYTr91vk9B1sjpMX9iyJ4",authDomain:"clean-rota-adira.firebaseapp.com",projectId:"clean-rota-adira",storageBucket:"clean-rota-adira.firebasestorage.app",messagingSenderId:"41349612599",appId:"1:41349612599:web:f850466111ce0463a2abb2"};
 const app=initializeApp(cfg),auth=getAuth(app),db=getFirestore(app);
 
+if(location.hash==="#zztest")NAMES.push("Zz T.");
 const DOW=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
 
@@ -79,6 +80,7 @@ function viewToday(){
   if(k==="shabbat")h+=`<div class="big">Shabbat</div><div class="sub">No cleaning today. Everyone cleans after Shabbat ends.</div>`;
   else{
     h+=k==="everyone"?`<div class="sub">On duty today</div><div class="big">Everyone</div>`:`<div class="sub">On duty today</div><div class="big">${who}</div>${mine?`<div class="sub">That's you.</div>`:""}`;
+    if(done&&days[t].doneBy===me)h+=`<div class="cheer">&#127881; Congratulations, thank you!</div>`;
     h+=`<p><span class="pill ${done?"ok":"bad"}">${done?"Done by "+days[t].doneBy:"Not done yet"}</span></p>`;
     if(done)h+=(k==="everyone"||mine||days[t].doneBy===me)?`<button class="sm" id="undo">Undo</button>`:"";
     else if(k==="everyone"||mine)h+=`<div class="slide" id="slide"><div class="slabel">Slide to ${k==="everyone"?"say you cleaned":"mark done"}</div><div class="thumb" id="thumb">&#10140;</div></div>`;
@@ -99,8 +101,8 @@ function viewCal(){
   for(let i=0;i<lead;i++)h+=`<div></div>`;
   for(let d=1;d<=dim;d++){
     const s=`${viewMonth}-${String(d).padStart(2,"0")}`,k=kind(s),past=s<t,done=isDone(s);
-    const label=k==="single"?(assignee(s).startsWith("Ari")?assignee(s):assignee(s).split(" ")[0]):k==="everyone"?"All":"Rest";
-    const cls=["cell",s===t?"today":"",done?"done":"",(past&&!done&&k!=="shabbat")?"miss":"",k==="shabbat"?"off":""].join(" ");
+    const label=k==="single"?(assignee(s)===me?"You":assignee(s).startsWith("Ari")?assignee(s):assignee(s).split(" ")[0]):k==="everyone"?"All":"Rest";
+    const cls=["cell",s===t?"today":"",done?"done":"",(past&&!done&&k!=="shabbat")?"miss":"",k==="shabbat"?"off":"",(k==="single"&&assignee(s)===me)?"mine":""].join(" ");
     h+=`<div class="cell ${cls}"><b>${d}</b>${label}${done?"<br>done":""}</div>`;
   }
   h+=`</div><p class="sub">Green = done. Red = missed. Shabbat evening: everyone cleans.</p>`;
@@ -126,7 +128,8 @@ function viewSwaps(){
   return h;
 }
 const isAndroid=/Android/i.test(navigator.userAgent);
-const batteryHelp=()=>`<div class="card"><div class="big" style="font-size:18px">Keep reminders reliable</div><div class="sub">Android can put the app to sleep and block notifications. To stop that:</div><ol class="steps"><li>Press and hold the Clean Rota icon, tap <b>App info</b>.</li><li>Tap <b>Battery</b>.</li><li>Choose <b>Unrestricted</b> (on some phones: <b>Don't optimize</b> or <b>No restrictions</b>).</li><li>On Xiaomi, Oppo, Huawei or OnePlus also turn on <b>Autostart</b>.</li></ol><div class="sub">The app can't open this setting for you. Android only allows it from the phone's own settings.</div></div>`;
+const nativeBattery=()=>window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Battery;
+const batteryHelp=()=>`<div class="card"><div class="big" style="font-size:18px">Keep reminders reliable</div><div class="sub">Android can put the app to sleep and block notifications.</div><button class="pri" id="batt">Open battery setting</button><div class="sub" id="battmsg"></div><div class="sub" style="margin-top:8px">If that does not open, do it by hand:</div><ol class="steps"><li>Press and hold the Clean Rota icon, tap <b>App info</b>.</li><li>Tap <b>Battery</b>.</li><li>Choose <b>Unrestricted</b> (on some phones: <b>Don't optimize</b> or <b>No restrictions</b>).</li><li>On Xiaomi, Oppo, Huawei or OnePlus also turn on <b>Autostart</b>.</li></ol><div class="sub">The app can't open this setting for you. Android only allows it from the phone's own settings.</div></div>`;
 function viewSettings(){
   const p=people[slug(me)]||{};
   let h=hi()+`<h1>Settings</h1><div class="card"><div class="sub">Signed in as</div><div class="big">${me}</div><button id="out">Sign out</button></div>`;
@@ -164,6 +167,8 @@ async function doAuth(){
   }
   busy=false;render();
 }
+const svg=p=>`<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const ICON={today:svg('<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>'),cal:svg('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>'),swaps:svg('<path d="M4 8h14l-3-3M20 16H6l3 3"/>'),set:svg('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>')};
 function render(){
   if(dragging){dirty=true;return}
   const el=document.getElementById("app");
@@ -189,7 +194,7 @@ function render(){
   el.innerHTML=(tab==="today"?viewToday():tab==="cal"?viewCal():tab==="swaps"?viewSwaps():viewSettings())+(err?`<p id="err">${err}</p>`:"");
   const nav=document.getElementById("nav");nav.hidden=false;
   const n=swaps.filter(s=>s.status==="open").length;
-  nav.innerHTML=[["today","Today"],["cal","Calendar"],["swaps","Swaps"+(n?` (${n})`:"")],["set","Settings"]].map(([k,l])=>`<button class="${tab===k?"on":""}" data-tab="${k}" style="flex:1">${l}</button>`).join("");
+  nav.innerHTML=[["today","Today"],["cal","Calendar"],["swaps","Swaps"+(n?` (${n})`:"")],["set","Settings"]].map(([k,l])=>`<button class="${tab===k?"on":""}" data-tab="${k}" style="flex:1"><span class="ic">${ICON[k]}</span><span>${l}</span></button>`).join("");
   nav.querySelectorAll("button").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;err="";note="";render()});
   const q=s=>el.querySelector(s),t=todayStr();
   if(q("#slide")){
@@ -214,6 +219,13 @@ function render(){
   if(q("#hr"))q("#hr").onchange=e=>{if(!me){err="Pick your name first.";render();return}setDoc(doc(db,"people",slug(me)),{reminderHour:Number(e.target.value)},{merge:true})};
 }
 
+document.addEventListener("click",e=>{
+  const b=e.target.closest&&e.target.closest("#batt");if(!b)return;
+  const m=document.getElementById("battmsg"),P=nativeBattery();
+  if(P){P.open().catch(()=>{if(m)m.textContent="Could not open it. Use the steps below."})}
+  else{if(m)m.textContent="If nothing opened, this installed app is an older version. Use the steps below, or install the newest APK.";
+    location.href="intent:#Intent;action=android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS;end"}
+});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 onSnapshot(collection(db,"claims"),s=>{claims={};s.forEach(d=>claims[d.id]=true);if(!user)render()},()=>{});
 let unsubs=[];
@@ -222,8 +234,19 @@ onAuthStateChanged(auth,u=>{
   render();
   if(!u)return;
   if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()&&pushState!=="on")setTimeout(enablePush,1500);
-  const bad=e=>{err="Cannot read data: "+e.code;render()};
-  unsubs.push(onSnapshot(collection(db,"days"),s=>{days={};s.forEach(d=>days[d.id]=d.data());render()},bad));
-  unsubs.push(onSnapshot(collection(db,"swaps"),s=>{swaps=s.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{}));
-  unsubs.push(onSnapshot(collection(db,"people"),s=>{people={};s.forEach(d=>people[d.id]=d.data());peopleLoaded=true;render()},()=>{}));
+  // A new sign-up creates its name claim a moment after the login. Listeners started before the claim
+  // exists are refused and stay dead, so retry until they work.
+  let alive=true;unsubs.push(()=>{alive=false});
+  const listen=(col,cb)=>{
+    const go=()=>{
+      if(!alive)return;
+      let un=()=>{};
+      un=onSnapshot(collection(db,col),cb,e=>{un();if(alive)setTimeout(go,1500)});
+      unsubs.push(()=>un());
+    };
+    go();
+  };
+  listen("days",s=>{days={};s.forEach(d=>days[d.id]=d.data());render()});
+  listen("swaps",s=>{swaps=s.docs.map(d=>({id:d.id,...d.data()}));render()});
+  listen("people",s=>{people={};s.forEach(d=>people[d.id]=d.data());peopleLoaded=true;render()});
 });

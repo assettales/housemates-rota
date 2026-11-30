@@ -5,7 +5,7 @@ if(!slugs.length){console.log("no slugs");process.exit(1)}
 admin.initializeApp({credential:admin.credential.cert(JSON.parse(process.env.FIREBASE_SA))});
 const db=admin.firestore(),auth=admin.auth(),FV=admin.firestore.FieldValue;
 const DRY=process.env.DRY==="1";
-const NAMES=["Avrumi M.","Shloime S.","Sonny F.","Ari S.","Mordechai B.","Mendy S.","Moshe V.","Ari V.","Menachem K."];
+const NAMES=["Avrumi M.","Shloime S.","Sonny F.","Ari S.","Mordechai B.","Mendy S.","Moshe V.","Ari V.","Menachem K.","Zz T."];
 const slugOf=n=>n.toLowerCase().replace(/[^a-z]/g,"");
 const act=async(label,fn)=>{console.log((DRY?"[dry] ":"")+label);if(!DRY)await fn()};
 for(const s of slugs){
