@@ -125,11 +125,14 @@ function viewSwaps(){
   if(rec.length){h+=`<h2>Recent swaps</h2>`;for(const s of rec)h+=`<div class="card sub">${s.acceptedBy} took ${fmt(s.date)} from ${s.from}</div>`}
   return h;
 }
+const isAndroid=/Android/i.test(navigator.userAgent);
+const batteryHelp=()=>`<div class="card"><div class="big" style="font-size:18px">Keep reminders reliable</div><div class="sub">Android can put the app to sleep and block notifications. To stop that:</div><ol class="steps"><li>Press and hold the Clean Rota icon, tap <b>App info</b>.</li><li>Tap <b>Battery</b>.</li><li>Choose <b>Unrestricted</b> (on some phones: <b>Don't optimize</b> or <b>No restrictions</b>).</li><li>On Xiaomi, Oppo, Huawei or OnePlus also turn on <b>Autostart</b>.</li></ol><div class="sub">The app can't open this setting for you. Android only allows it from the phone's own settings.</div></div>`;
 function viewSettings(){
   const p=people[slug(me)]||{};
   let h=hi()+`<h1>Settings</h1><div class="card"><div class="sub">Signed in as</div><div class="big">${me}</div><button id="out">Sign out</button></div>`;
   h+=`<div class="card"><div class="sub">Afternoon reminder if not done</div><select id="hr"><option value="" disabled ${p.reminderHour?"":"selected"}>Choose a time</option>${[17,18,19,20].map(x=>`<option value="${x}" ${p.reminderHour===x?"selected":""}>${x-12}:00 pm</option>`).join("")}</select></div>`;
   h+=`<div class="card"><div class="sub">Notifications on this phone: ${pushState==="on"?"on":"off"}</div><button class="${pushState==="on"?"":"pri"}" id="push">${pushState==="on"?"Turn on again (if you changed phone settings)":"Turn on notifications"}</button></div>`;
+  if(isAndroid)h+=batteryHelp();
   h+=`<div class="card sub">Morning reminder is at 9:30 for the person on duty. No notifications from Friday candle lighting until Shabbat ends.</div>`;
   return h;
 }
@@ -176,6 +179,12 @@ function render(){
     document.getElementById("nav").hidden=true;
     el.innerHTML=`<h1>Welcome, ${me}</h1><div class="card"><div class="big" style="font-size:20px">When should we remind you?</div><div class="sub">If your clean day is not done yet, we send one reminder at this time. Pick one.</div>${[17,18,19,20].map(x=>`<button class="pri" data-hr="${x}">${x-12}:00 pm</button>`).join("")}</div><div class="card sub">You also get a 9:30 morning message on your clean day. You can change this later in Settings.</div>`;
     el.querySelectorAll("[data-hr]").forEach(b=>b.onclick=()=>{setDoc(doc(db,"people",slug(me)),{reminderHour:Number(b.dataset.hr)},{merge:true}).then(()=>{tab="set";render()}).catch(e=>{err="Could not save: "+e.message;render()})});
+    return}
+  if(me&&peopleLoaded&&!localStorage.getItem("setup_"+slug(me))){
+    document.getElementById("nav").hidden=true;
+    el.innerHTML=`<h1>Last step</h1><div class="card"><div class="big" style="font-size:18px">1. Notifications</div><div class="sub">Needed for the 9:30 message, reminders and swaps.</div><button class="${pushState==="on"?"":"pri"}" id="push">${pushState==="on"?"Notifications are on":"Turn on notifications"}</button></div>${isAndroid?batteryHelp().replace("Keep reliable","").replace("Keep reminders reliable","2. Battery"):""}<button class="pri" id="fin">${isAndroid?"I did both, finish":"Finish"}</button>`+(err?`<p id="err">${err}</p>`:"");
+    el.querySelector("#push").onclick=enablePush;
+    el.querySelector("#fin").onclick=()=>{localStorage.setItem("setup_"+slug(me),"1");tab="today";render()};
     return}
   el.innerHTML=(tab==="today"?viewToday():tab==="cal"?viewCal():tab==="swaps"?viewSwaps():viewSettings())+(err?`<p id="err">${err}</p>`:"");
   const nav=document.getElementById("nav");nav.hidden=false;
