@@ -5,5 +5,6 @@
   "server": {
     "url": "https://assettales.github.io/housemates-rota/",
     "cleartext": false
-  }
+  },
+  "backgroundColor": "#f1faf8"
 }

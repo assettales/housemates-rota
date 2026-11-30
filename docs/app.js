@@ -1,6 +1,6 @@
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,deleteUser} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {NAMES,slug,dayNum,fromNum,dowOf,baseAssignee,kind} from "./rota.js";
+import {NAMES,slug,dayNum,fromNum,dowOf,baseAssignee,kind} from "./rota.js?v=7";
 import {getFirestore,collection,doc,onSnapshot,setDoc,addDoc,writeBatch,arrayUnion,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const cfg={apiKey:"AIzaSyDrCjDE0P4Q0jsYTr91vk9B1sjpMX9iyJ4",authDomain:"clean-rota-adira.firebaseapp.com",projectId:"clean-rota-adira",storageBucket:"clean-rota-adira.firebasestorage.app",messagingSenderId:"41349612599",appId:"1:41349612599:web:f850466111ce0463a2abb2"};
@@ -12,7 +12,7 @@ const MONTHS=["January","February","March","April","May","June","July","August",
 const todayStr=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jerusalem"}).format(new Date());
 const fmt=s=>{const d=dowOf(s),[y,m,dd]=s.split("-").map(Number);return `${DOW[d]} ${MONTHS[m-1].slice(0,3)} ${dd}`};
 
-const SPLASH=`<div class="splash"><img src="icon.svg" width="88" height="88" alt=""><div class="sk w60"></div><div class="sk"></div><div class="sk"></div></div>`;
+const SPLASH=`<div class="splash"><img src="icon.svg?v=7" width="88" height="88" alt=""><div class="sk w60"></div><div class="sk"></div><div class="sk"></div></div>`;
 let selHours=[],asking={},dragging=false,dirty=false,swapPick="",swapMsg="",note="",peopleLoaded=false,claims={},days={},swaps=[],people={},me="",user=null,authReady=false,tab="today",viewMonth=null,err="",authMode="signin",busy=false;
 const emailFor=n=>slug(n)+"@cleanrota.app";
 const nameFromEmail=e=>NAMES.find(n=>slug(n)===(e||"").split("@")[0])||"";
@@ -20,6 +20,14 @@ const nameFromEmail=e=>NAMES.find(n=>slug(n)===(e||"").split("@")[0])||"";
 function assignee(s){const o=days[s]&&days[s].assignee;return o||baseAssignee(s)}
 const isDone=s=>!!(days[s]&&days[s].done);
 
+function toast(s){
+  const old=document.getElementById("toast");if(old)old.remove();
+  const d=document.createElement("div");d.id="toast";
+  d.style.cssText="position:fixed;left:14px;right:14px;bottom:92px;z-index:50;background:#0f766e;color:#fff;border-radius:16px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.2)";
+  d.innerHTML='<span>Marked done.</span><button style="width:auto;margin:0;min-height:40px;padding:6px 16px;background:#fff;color:#0f766e;border:0">Undo</button>';
+  d.querySelector("button").onclick=()=>{d.remove();undo(s)};
+  document.body.appendChild(d);setTimeout(()=>d.remove(),10000);
+}
 async function markDone(s){
   if(!me){err="Sign in first.";render();return}
   if(kind(s)==="single"&&assignee(s)!==me){err="Only "+assignee(s)+" can mark today done.";render();return}
@@ -154,7 +162,7 @@ function viewToday(){
   h+=`<h2>Coming up</h2>`;
   for(let i=1;i<=7;i++){
     const s=fromNum(dayNum(t)+i),kk=kind(s),w=assignee(s),f=days[s]&&days[s].swappedFrom;
-    h+=`<div class="card row ${kk==="single"&&w===me?"me":""}"><div>${fmt(s)}</div><b>${kk==="single"?(w===me?"You":full(w)):kk==="everyone"?"Everyone":"Shabbat (all after)"}</b>${kk==="single"&&f&&f!==w?`<div class="sub" style="width:100%">&#8644; swapped from ${f===me?"you":full(f)}</div>`:""}</div>`;
+    h+=`<div class="card row ${kk==="single"&&w===me?"me":""}"><div>${fmt(s)}</div><b>${kk==="single"?(w===me?"You":full(w)):kk==="everyone"?"Everyone":"Motzaei Shabbat"}</b>${kk==="single"&&f&&f!==w?`<div class="sub" style="width:100%">&#8644; swapped from ${f===me?"you":full(f)}</div>`:""}</div>`;
   }
   return h;
 }
@@ -274,11 +282,11 @@ function render(){
   nav.querySelectorAll("button").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;err="";note="";render()});
   const q=s=>el.querySelector(s),t=todayStr();
   if(q("#slide")){
-    const tr=q("#slide"),th=q("#thumb");let sx=0,max=0;
-    const end=ok=>{dragging=false;if(ok){th.style.left=max+"px";tr.classList.add("full");markDone(t).catch(e=>{err="Could not save: "+e.message;dirty=false;render()})}else{th.style.transition="left .2s";th.style.left="0px";setTimeout(()=>{th.style.transition="";if(dirty){dirty=false;render()}},220)}};
-    th.addEventListener("pointerdown",e=>{dragging=true;sx=e.clientX;max=tr.clientWidth-th.clientWidth-8;try{th.setPointerCapture(e.pointerId)}catch(_){}});
-    th.addEventListener("pointermove",e=>{if(!dragging)return;th.style.left=Math.max(0,Math.min(max,e.clientX-sx))+"px"});
-    th.addEventListener("pointerup",e=>{if(dragging)end(parseFloat(th.style.left||0)>=max*0.9)});
+    const tr=q("#slide"),th=q("#thumb");let sx=0,sy=0,max=0,t0=0;
+    const end=ok=>{dragging=false;if(ok){th.style.left=max+"px";tr.classList.add("full");markDone(t).then(()=>toast(t)).catch(e=>{err="Could not save: "+e.message;dirty=false;render()})}else{th.style.transition="left .2s";th.style.left="0px";setTimeout(()=>{th.style.transition="";if(dirty){dirty=false;render()}},220)}};
+    th.addEventListener("pointerdown",e=>{dragging=true;sx=e.clientX;sy=e.clientY;t0=Date.now();max=tr.clientWidth-th.clientWidth-8;try{th.setPointerCapture(e.pointerId)}catch(_){}});
+    th.addEventListener("pointermove",e=>{if(!dragging)return;if(Math.abs(e.clientY-sy)>40){end(false);return}th.style.left=Math.max(0,Math.min(max,e.clientX-sx))+"px"});
+    th.addEventListener("pointerup",e=>{if(dragging)end(parseFloat(th.style.left||0)>=max*0.95&&Date.now()-t0>=400)});
     th.addEventListener("pointercancel",()=>{if(dragging)end(false)});
   }
   if(q("#undo"))q("#undo").onclick=()=>undo(t);
@@ -310,7 +318,8 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 onSnapshot(collection(db,"claims"),s=>{claims={};s.forEach(d=>claims[d.id]=true);if(!user)render()},()=>{});
 let unsubs=[];
 let hiddenAt=0;
-document.addEventListener("visibilitychange",()=>{if(document.hidden)hiddenAt=Date.now();else if(user&&hiddenAt&&Date.now()-hiddenAt>30000){tab="today";err="";note="";render()}});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){hiddenAt=Date.now();tab="today";err="";note=""}else if(user)render()});
+window.addEventListener("pagehide",()=>{tab="today"});
 setTimeout(checkUpdate,2000);
 setTimeout(()=>{if(me)reportApp()},6000);
 onAuthStateChanged(auth,u=>{
@@ -334,3 +343,4 @@ onAuthStateChanged(auth,u=>{
   listen("swaps",s=>{swaps=s.docs.map(d=>({id:d.id,...d.data()}));render()});
   listen("people",s=>{people={};s.forEach(d=>people[d.id]=d.data());peopleLoaded=true;render()});
 });
+window.__boot=1;try{sessionStorage.removeItem("rr")}catch(_){}

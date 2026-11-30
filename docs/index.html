@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Clean Rota">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="icon" href="icon.svg?v=7" type="image/svg+xml"><link rel="apple-touch-icon" href="icon.svg?v=7">
 <title>Clean Rota</title>
 <style>
 :root{--bg:#f1faf8;--card:#fff;--ink:#0f172a;--mute:#64748b;--acc:#0d9488;--accink:#fff;--ok:#16a34a;--bad:#dc2626;--line:#d7ebe7;--soft:#e3f6f2;--okbg:#dcfce7;--badbg:#fee2e2}
@@ -65,7 +65,11 @@ button.pri{box-shadow:0 6px 16px rgba(13,148,136,.25)}
 .status.bad{color:#dc2626}.status.ok{color:#16a34a}
 #err{color:var(--bad);font-size:14px}
 </style></head><body>
-<div id="app"><div class="splash"><img src="icon.svg" width="88" height="88" alt=""><div class="sk w60"></div><div class="sk"></div><div class="sk"></div></div></div>
+<div id="app"><div class="splash"><img src="icon.svg?v=7" width="88" height="88" alt=""><div class="sk w60"></div><div class="sk"></div><div class="sk"></div></div></div>
 <div class="nav" id="nav" hidden></div>
-<script type="module" src="app.js"></script>
+<script>window.__boot=0;setTimeout(function(){if(window.__boot)return;var rr="";try{rr=sessionStorage.getItem("rr")}catch(e){}
+if(rr){var a=document.getElementById("app");if(a)a.innerHTML='<div style="padding:30vh 20px;text-align:center"><p>Could not load the app.</p><button onclick="location.reload()" style="padding:14px 28px;font-size:16px;border-radius:14px;border:0;background:#0d9488;color:#fff">Reload</button></div>';return}
+try{sessionStorage.setItem("rr","1")}catch(e){}
+(async function(){try{var rs=await navigator.serviceWorker.getRegistrations();for(var r of rs)await r.unregister();for(var k of await caches.keys())await caches.delete(k)}catch(e){}location.replace(location.pathname+"?r="+Date.now())})()},10000)</script>
+<script type="module" src="app.js?v=7"></script>
 </body></html>

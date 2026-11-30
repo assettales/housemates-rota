@@ -72,8 +72,12 @@ const assignee=dd.assignee||baseAssignee(today);
 // 9:30 morning
 if(mins>=570&&mins<840&&!seen(today+":morning")){
   if(k0==="single"&&assignee){await sendTo([assignee],"Clean Rota","Today is your clean day, "+assignee.split(" ")[0]+".")}
-  else if(k0==="everyone"){await sendTo(NAMES,"Clean Rota","Everyone cleans today, before Shabbat.")}
   if(k0!=="shabbat")await mark(today+":morning");
+}
+// Friday 1:00 pm: everyone helps clean before Shabbat
+if(k0==="everyone"&&mins>=780&&mins<900&&!seen(today+":friday")){
+  await sendTo(NAMES,"Clean Rota","Friday: everyone helps clean today, before Shabbat.");
+  await mark(today+":friday");
 }
 // afternoon reminders per person if not done (one or more times)
 if(k0==="single"&&assignee&&!dd.done){
