@@ -43,10 +43,20 @@ const mark=async k=>{state[k]=Date.now();if(!DRY)await stateRef.set({[k]:state[k
 const peopleSnap=await db.collection("people").get();
 const people={};peopleSnap.forEach(d=>people[d.id]=d.data());
 
+// One phone can be registered under two names (same install, two sign-ins). Give each token to the
+// person whose app reported most recently, and send each token once per call.
+const tokOwner={};
+for(const k of Object.keys(people)){
+  const at=(people[k].appInfo&&people[k].appInfo.at)||0;
+  for(const t of people[k].fcm||[]){if(!tokOwner[t]||at>tokOwner[t].at)tokOwner[t]={k,at}}
+}
 async function sendTo(names,title,body){
+  const sentTok=new Set();
   for(const n of names){
     const p=people[slug(n)];if(!p){log("no device record for",n);continue}
     for(const t of p.fcm||[]){
+      if(tokOwner[t]&&tokOwner[t].k!==slug(n)){log("token owned by another name, skipped for",n);continue}
+      if(sentTok.has(t))continue;sentTok.add(t);
       if(DRY){log("DRY fcm",n,title,body);continue}
       try{await admin.messaging().send({token:t,notification:{title,body},android:{priority:"high"}})}
       catch(e){log("fcm fail",n,e.code)}
