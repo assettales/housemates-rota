@@ -1,7 +1,7 @@
 name: Build Android APK
 on:
   push:
-    branches: [main]
+    branches: [main, test]
     paths: ["package.json","capacitor.config.json","android-extra/**",".github/workflows/android.yml","www/**","docs/**"]
   workflow_dispatch:
 permissions:
@@ -87,9 +87,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp android/app/build/outputs/apk/release/app-release.apk CleanRota.apk
-          if gh release view latest >/dev/null 2>&1; then
-            gh release upload latest CleanRota.apk --clobber
-            gh release edit latest --title "Clean Rota (latest)" --notes "Install this APK on Android. build=${{ github.run_number }}"
+          if [ "${GITHUB_REF_NAME}" = "main" ]; then
+            TAG=latest; TITLE="Clean Rota (latest)"; PRE=""
           else
-            gh release create latest CleanRota.apk --title "Clean Rota (latest)" --notes "Install this APK on Android. build=${{ github.run_number }}"
+            TAG=test; TITLE="Clean Rota (TEST build, not for everyone)"; PRE="--prerelease"
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" CleanRota.apk --clobber
+            gh release edit "$TAG" --title "$TITLE" --notes "Install this APK on Android. build=${{ github.run_number }}"
+          else
+            gh release create "$TAG" CleanRota.apk $PRE --title "$TITLE" --notes "Install this APK on Android. build=${{ github.run_number }}"
           fi
