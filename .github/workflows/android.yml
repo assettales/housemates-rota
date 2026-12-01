@@ -2,7 +2,7 @@ name: Build Android APK
 on:
   push:
     branches: [main]
-    paths: ["package.json","capacitor.config.json","android-extra/**",".github/workflows/android.yml","www/**"]
+    paths: ["package.json","capacitor.config.json","android-extra/**",".github/workflows/android.yml","www/**","docs/**"]
   workflow_dispatch:
 permissions:
   contents: write
@@ -16,6 +16,17 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - run: npm install
+      - name: Bundle the web app into the APK
+        run: |
+          sed -e 's#https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js#firebase/app#' \
+              -e 's#https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js#firebase/auth#' \
+              -e 's#https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js#firebase/firestore#' \
+              -e 's#\./rota\.js?v=7#./rota.js#' \
+              docs/app.js > docs/.bundle-entry.js
+          npx esbuild docs/.bundle-entry.js --bundle --minify --format=esm --target=chrome100 --outfile=www/app.js
+          rm docs/.bundle-entry.js
+          cp docs/index.html docs/icon.svg docs/manifest.json www/
+          ls -la www/
       - run: npx cap add android
       - name: Native battery-settings plugin
         run: |

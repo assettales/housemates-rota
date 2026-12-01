@@ -1,10 +1,10 @@
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,deleteUser,updatePassword,reauthenticateWithCredential,EmailAuthProvider} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {NAMES,slug,dayNum,fromNum,dowOf,baseAssignee,kind} from "./rota.js?v=7";
-import {getFirestore,collection,doc,onSnapshot,setDoc,addDoc,writeBatch,arrayUnion,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {initializeFirestore,persistentLocalCache,collection,doc,onSnapshot,setDoc,addDoc,writeBatch,arrayUnion,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const cfg={apiKey:"AIzaSyDrCjDE0P4Q0jsYTr91vk9B1sjpMX9iyJ4",authDomain:"clean-rota-adira.firebaseapp.com",projectId:"clean-rota-adira",storageBucket:"clean-rota-adira.firebasestorage.app",messagingSenderId:"41349612599",appId:"1:41349612599:web:f850466111ce0463a2abb2"};
-const app=initializeApp(cfg),auth=getAuth(app),db=getFirestore(app);
+const app=initializeApp(cfg),auth=getAuth(app),db=initializeFirestore(app,{localCache:persistentLocalCache()});
 
 const DOW=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
@@ -258,7 +258,7 @@ function viewSettings(){
     <h2 class="setlabel">ACCOUNT</h2><div class="setgroup">${row("password","Change password")}</div>
     <h2 class="setlabel">PREFERENCES</h2><div class="setgroup">${row("reminders","Reminder times",hoursOf(p).map(x=>x+":00").join(", "))}${row("notifications","Notifications",pushState==="on"?"On":"Off")}</div>
     <h2 class="setlabel">APP</h2><div class="setgroup">${row("version","Version & updates",curBuild?"Build "+curBuild:"")}${LN?row("test","Test notification"):""}</div>
-    <button class="setout" id="out">Sign out</button>`;
+    <button class="setout" id="out">Sign out</button><p style="text-align:center;font-size:13px;color:var(--mute);margin-top:18px">by Little Rocket</p>`;
   const titles={password:"Change password",reminders:"Reminder times",notifications:"Notifications",version:"Version & updates",test:"Test notification"};
   let h=`<button class="setback" id="setback">‹ Settings</button><h1>${titles[settingsPage]||"Settings"}</h1>`;
   if(settingsPage==="password")h+=`<p class="sub">Use at least 8 characters for your new password.</p><input id="pw0" type="password" placeholder="Current password" autocomplete="current-password"><input id="pw1" type="password" placeholder="New password" autocomplete="new-password"><input id="pw2" type="password" placeholder="New password again" autocomplete="new-password"><button class="pri" id="pwgo">Save new password</button>${pwMsg?`<p class="sub" id="pwmsg">${pwMsg}</p>`:""}`;
@@ -466,7 +466,7 @@ document.addEventListener("click",async e=>{
   else say("Tap Allow in the dialog. If nothing opened, tap Open battery settings.");
   setTimeout(battRefresh,1500);
 });
-if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+if("serviceWorker" in navigator&&!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()))navigator.serviceWorker.register("sw.js").catch(()=>{});
 onSnapshot(collection(db,"usernames"),s=>{usernames={};s.forEach(d=>usernames[d.id]=d.data());usernamesLoaded=true;render()},()=>{});
 onSnapshot(collection(db,"claims"),s=>{claims={};s.forEach(d=>claims[d.id]=d.data()||true);if(!user)render()},()=>{});
 let unsubs=[];

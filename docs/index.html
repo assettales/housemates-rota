@@ -42,6 +42,7 @@ input{font:inherit;width:100%;min-height:50px;border-radius:14px;border:1px soli
 .cell.mine b{color:var(--acc)}.cell.mine{border-color:var(--acc)}.cell.mine.done{border-color:var(--ok)}
 .bar{height:10px;border-radius:5px;background:var(--line);margin:10px 0 4px;overflow:hidden}.bar div{height:100%;background:var(--acc);transition:width .2s}
 .splash{display:flex;flex-direction:column;align-items:center;gap:14px;padding-top:18vh}
+.brand{position:fixed;left:0;right:0;bottom:calc(28px + env(safe-area-inset-bottom));text-align:center;font-size:13px;color:var(--mute)}
 .splash img{border-radius:22px;box-shadow:0 8px 24px rgba(13,148,136,.25)}
 .sk{width:100%;height:64px;border-radius:18px;background:var(--line);animation:pulse 1.2s ease-in-out infinite}.sk.w60{width:60%;height:22px;border-radius:11px}
 @keyframes pulse{50%{opacity:.45}}
@@ -83,11 +84,11 @@ button.setrow{display:flex;align-items:center;justify-content:space-between;gap:
 button.setrow:last-child{border-bottom:0}.setvalue{display:flex;align-items:center;gap:12px;color:var(--mute);font-size:13px;white-space:nowrap;max-width:53%;overflow:hidden}.chev{font-size:23px;font-weight:400;color:var(--mute)}
 button.setout{color:var(--bad);background:transparent;border:0;margin-top:16px;min-height:48px}button.setback{width:auto;border:0;background:transparent;color:var(--acc);padding:5px 0;margin:10px 0 0;min-height:38px;font-weight:500}
 </style></head><body>
-<div id="app"><div class="splash"><img src="icon.svg?v=7" width="88" height="88" alt=""><div class="sk w60"></div><div class="sk"></div><div class="sk"></div></div></div>
+<div id="app"><div class="splash"><img src="icon.svg?v=7" width="88" height="88" alt=""><div class="sk w60"></div><div class="sk"></div><div class="sk"></div><div class="brand">by Little Rocket</div></div></div>
 <div class="nav" id="nav" hidden></div>
 <script>window.__boot=0;setTimeout(function(){if(window.__boot)return;var rr="";try{rr=sessionStorage.getItem("rr")}catch(e){}
 if(rr){var a=document.getElementById("app");if(a)a.innerHTML='<div style="padding:30vh 20px;text-align:center"><p>Could not load the app.</p><button onclick="location.reload()" style="padding:14px 28px;font-size:16px;border-radius:14px;border:0;background:#0d9488;color:#fff">Reload</button></div>';return}
 try{sessionStorage.setItem("rr","1")}catch(e){}
 (async function(){try{var rs=await navigator.serviceWorker.getRegistrations();for(var r of rs)await r.unregister();for(var k of await caches.keys())await caches.delete(k)}catch(e){}location.replace(location.pathname+"?r="+Date.now())})()},10000)</script>
-<script type="module" src="app.js?v=11"></script>
+<script type="module" src="app.js?v=13"></script>
 </body></html>
