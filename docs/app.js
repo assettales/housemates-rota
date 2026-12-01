@@ -98,20 +98,6 @@ const b64=u=>{const p="=".repeat((4-u.length%4)%4),r=(u+p).replace(/-/g,"+").rep
 async function saveDevice(field,val){if(localStorage.getItem("pushOn")==="0")return;await setDoc(doc(db,"people",slug(me)),{[field]:arrayUnion(val)},{merge:true})}
 const APK_URL="https://github.com/littlerocketapps/housemates-rota/releases/download/latest/CleanRota.apk";
 const T0=performance.now(),TM={};const tmark=(k,extra)=>{if(TM[k]===undefined)TM[k]=(((performance.now()-T0)/1000).toFixed(1))+" s"+(extra||"")};
-let netLines=null,netBusy=false;
-const NET_HOSTS=["firestore.googleapis.com","identitytoolkit.googleapis.com","securetoken.googleapis.com","fcm.googleapis.com","firebaseinstallations.googleapis.com","github.com","release-assets.githubusercontent.com","littlerocketapps.github.io","assettales.github.io","api.github.com"];
-async function netCheck(){
-  if(netBusy)return;netBusy=true;netLines=[tx("Testing...")];render();
-  const out=[];
-  await Promise.all(NET_HOSTS.map(async h=>{
-    const t=performance.now(),c=new AbortController(),to=setTimeout(()=>c.abort(),8000);
-    try{await fetch("https://"+h+"/?cr="+Date.now(),{mode:"no-cors",cache:"no-store",signal:c.signal});out.push([h,"reached "+Math.round(performance.now()-t)+" ms"])}
-    catch(e){out.push([h,(c.signal.aborted?"TIMEOUT 8000 ms":"FAILED "+Math.round(performance.now()-t)+" ms")])}
-    clearTimeout(to);
-  }));
-  netLines=NET_HOSTS.map(h=>h+": "+(out.find(x=>x[0]===h)||["",""])[1]);
-  netBusy=false;render();
-}
 let settingsPage="",pwOpen=false,pwMsg="";let updateAvail=false,updState="idle",updPct=0,updHooked=false,updMsg="",updSlow=false,curBuild=0,chkMsg="",updNotes="";
 const nat=()=>window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Battery;
 const updateCard=()=>{
@@ -341,23 +327,21 @@ const nativeBattery=()=>window.Capacitor&&window.Capacitor.Plugins&&window.Capac
 function viewSettings(){
   const p=people[slug(me)]||{};
   const un=(Object.keys(usernames).find(k=>usernames[k].slug===slug(me)))||"";
-  const LN=window.Capacitor&&window.Capacitor.isPluginAvailable&&window.Capacitor.isPluginAvailable("LocalNotifications");
   const row=(page,label,value="")=>`<button class="setrow" data-set="${page}"><span>${label}</span><span class="setvalue">${value}<span class="chev">${rtl()?"‹":"›"}</span></span></button>`;
   if(!settingsPage)return `<h1>${tx("Settings")}</h1><div class="setidentity"><b>${bidi(me)}</b>${un?`<span>@${un}</span>`:""}</div>
     <h2 class="setlabel">${tx("ACCOUNT")}</h2><div class="setgroup">${row("password",tx("Change password"))}</div>
     <h2 class="setlabel">${tx("PREFERENCES")}</h2><div class="setgroup">${row("notifications",tx("Notifications"),pushState==="on"?tx("On"):tx("Off"))}${row("language",tx("Language"),LANGS[lang].name)}</div>
-    <h2 class="setlabel">${tx("APP")}</h2><div class="setgroup">${row("version",tx("Version & updates"),curBuild?tx("Build {0}",curBuild):"")}${LN?row("test",tx("Test notification")):""}</div>
+    <h2 class="setlabel">${tx("APP")}</h2><div class="setgroup">${row("version",tx("Version & updates"),curBuild?tx("Build {0}",curBuild):"")}</div>
     <button class="setout" id="out">${tx("Sign out")}</button><p style="text-align:center;font-size:13px;color:var(--mute);margin-top:18px">by Little Rocket</p>`;
   const titles={password:tx("Change password"),notifications:tx("Notifications"),language:tx("Language"),version:tx("Version & updates"),test:tx("Test notification")};
   let h=`<button class="setback" id="setback">${rtl()?"›":"‹"} ${tx("Settings")}</button><h1>${titles[settingsPage]||tx("Settings")}</h1>`;
   if(settingsPage==="password")h+=`<p class="sub">${tx("Use at least 8 characters for your new password.")}</p>${pwf("pw0",tx("Current password"),"current-password")}${pwf("pw1",tx("New password"),"new-password")}${pwf("pw2",tx("New password again"),"new-password")}<button class="pri" id="pwgo">${tx("Save new password")}</button>${pwMsg?`<p class="sub" id="pwmsg">${pwMsg}</p>`:""}`;
   if(settingsPage==="notifications")h+=`<div class="setgroup"><label class="setrow" for="notiftoggle"><span>${tx("Notifications")}</span><span class="switch"><input type="checkbox" id="notiftoggle" ${pushState==="on"?"checked":""}><span class="slider"></span></span></label><div class="settimes ${pushState==="on"?"":"off"}"><div class="sub">${tx("If your clean day is not done, remind you at:")}</div><div class="chips">${chips(hoursOf(p))}</div></div></div><p class="sub" style="margin:8px 4px 0">${tx("Changes save automatically. You also get a 9:30 morning message on your clean day. No notifications from Friday candle lighting until Shabbat ends.")}</p>`;
-  if(settingsPage==="version")h+=`<p>${curBuild?tx("Installed: build {0}",curBuild):tx("Version info appears in the Android app.")}</p><button id="chk">${tx("Check for updates")}</button><p class="sub" id="chkmsg">${chkMsg}</p>${updateCard()}<h2 class="setlabel">${tx("CONNECTION")}</h2><div class="card"><div class="sub" dir="ltr" style="text-align:start">${tx("Start-up")}: ${Object.keys(TM).length?Object.entries(TM).map(([k,v])=>k+" "+v).join(", "):tx("no data yet")}</div><button id="net" ${netBusy?"disabled":""}>${tx("Connection check")}</button>${netLines?`<div class="sub" id="netout" style="user-select:text;-webkit-user-select:text;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;margin-top:8px">${netLines.join("\n")}</div>`:""}</div>`;
+  if(settingsPage==="version")h+=`<p>${curBuild?tx("Installed: build {0}",curBuild):tx("Version info appears in the Android app.")}</p><button id="chk">${tx("Check for updates")}</button><p class="sub" id="chkmsg">${chkMsg}</p>${updateCard()}`;
   if(settingsPage==="language"){
     const cur=langPref()||"";
     h+=`<div class="setgroup">`+Object.keys(LANGS).map(k=>`<button class="setrow" data-lang="${k}"><span>${LANGS[k].name}</span><span class="setvalue">${cur===k?"&#10003;":""}</span></button>`).join("")+`<button class="setrow" data-lang="auto"><span>${tx("Automatic (phone language)")}</span><span class="setvalue">${cur===""||cur==="auto"?"&#10003;":""}</span></button></div>`;
   }
-  if(settingsPage==="test"&&LN)h+=`<p class="sub">${tx("Shows a notification made by this phone after 1 minute. Put the app in the background after tapping.")}</p><button class="pri" id="ltest">${tx("Test notification")}</button><p class="sub" id="ltmsg"></p>`;
   return h;
 }
 const allClaimed=()=>NAMES.every(n=>!!claims[slug(n)]);
@@ -527,7 +511,6 @@ function render(){
   if(q("#push"))q("#push").onclick=enablePush;
   if(q("#upd"))q("#upd").onclick=doUpdate;
   if(q("#chk"))q("#chk").onclick=()=>checkUpdate(true);
-  if(q("#net"))q("#net").onclick=netCheck;
   el.querySelectorAll("[data-set]").forEach(b=>b.onclick=()=>{settingsPage=b.dataset.set;pwMsg="";err="";render();window.scrollTo(0,0)});
   if(q("#setback"))q("#setback").onclick=()=>{settingsPage="";pwMsg="";err="";render();window.scrollTo(0,0)};
   if(q("#pwopen"))q("#pwopen").onclick=()=>{pwOpen=true;pwMsg="";render()};
@@ -556,22 +539,6 @@ function render(){
   el.querySelectorAll(".chips [data-hall]").forEach(b=>b.onclick=()=>{const cur=hoursOf(people[slug(me)]||{});togg(cur.length===HOURS.length?[HOURS[2]]:HOURS)});
 }
 
-document.addEventListener("click",async e=>{
-  const lt=e.target.closest&&e.target.closest("#ltest");
-  if(lt){
-    const m=document.getElementById("ltmsg"),L=window.Capacitor.Plugins.LocalNotifications;
-    try{
-      const pr=await L.requestPermissions();
-      if(pr.display!=="granted"){m.textContent=tx("Notifications are blocked for this app in phone settings.");return}
-      try{await L.createChannel({id:"rota_test",name:"Clean Rota test",description:"Test notification",importance:5,visibility:1,vibration:true})}catch(_){}
-      const at=new Date(Date.now()+60000);
-      await L.schedule({notifications:[{id:7001,smallIcon:"ic_stat_rota",iconColor:"#0d9488",title:"Clean Rota",body:tx("Test: notification shown by this phone itself."),channelId:"rota_test",schedule:{at,allowWhileIdle:true}}]});
-      const t=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Jerusalem",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}).format(at);
-      m.textContent=tx("Scheduled for {0}. Press Home now and wait.",t);
-    }catch(x){m.textContent=tx("Could not schedule: {0}",x&&x.message||x)}
-    return;
-  }
-});
 if("serviceWorker" in navigator&&!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()))navigator.serviceWorker.register("sw.js").catch(()=>{});
 onSnapshot(collection(db,"usernames"),s=>{usernames={};s.forEach(d=>usernames[d.id]=d.data());usernamesLoaded=true;renderSoon()},()=>{});
 onSnapshot(collection(db,"claims"),s=>{claims={};s.forEach(d=>claims[d.id]=d.data()||true);if(!user)renderSoon()},()=>{});
