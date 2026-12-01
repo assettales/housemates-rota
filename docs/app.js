@@ -60,7 +60,7 @@ let pushState=localStorage.getItem("pushOn")==="1"?"on":"off";
 const b64=u=>{const p="=".repeat((4-u.length%4)%4),r=(u+p).replace(/-/g,"+").replace(/_/g,"/"),x=atob(r);return Uint8Array.from([...x].map(c=>c.charCodeAt(0)))};
 async function saveDevice(field,val){await setDoc(doc(db,"people",slug(me)),{[field]:arrayUnion(val)},{merge:true})}
 const APK_URL="https://github.com/assettales/housemates-rota/releases/download/latest/CleanRota.apk";
-let pwOpen=false,pwMsg="";let updateAvail=false,updState="idle",updPct=0,updHooked=false,updMsg="",updSlow=false,curBuild=0,chkMsg="";
+let settingsPage="",pwOpen=false,pwMsg="";let updateAvail=false,updState="idle",updPct=0,updHooked=false,updMsg="",updSlow=false,curBuild=0,chkMsg="";
 const nat=()=>window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Battery;
 const updateCard=()=>{
   if(!updateAvail)return "";
@@ -150,7 +150,7 @@ async function enablePush(){
       hookFg();
       P.addListener("registrationError",e=>{err="Push setup failed: "+JSON.stringify(e);render()});
       await P.register();
-      await askBattery();
+      if(!localStorage.getItem("setup_"+slug(me)))await askBattery();
     }else{
       if(!("serviceWorker" in navigator)||!("PushManager" in window)){err="This browser can't do notifications. On iPhone: Share > Add to Home Screen, then open the app from the home screen.";render();return}
       if(await Notification.requestPermission()!=="granted"){err="Notifications are blocked in this browser.";render();return}
@@ -252,18 +252,20 @@ const batteryHelp=()=>`<div class="card"><div class="big" style="font-size:18px"
 function viewSettings(){
   const p=people[slug(me)]||{};
   const un=(Object.keys(usernames).find(k=>usernames[k].slug===slug(me)))||"";
-  const H=t=>`<h2>${t}</h2>`;
-  let h=hi()+`<h1>Settings</h1>`;
-  h+=H("Account")+`<div class="card"><div class="sub">Signed in as</div><div class="big">${me}</div>${un?`<div class="sub">Username: ${un}</div>`:""}`+
-    (pwOpen?`<input id="pw0" type="password" placeholder="Current password" autocomplete="current-password"><input id="pw1" type="password" placeholder="New password (8 or more)" autocomplete="new-password"><input id="pw2" type="password" placeholder="New password again" autocomplete="new-password"><button class="pri" id="pwgo">Save new password</button><button id="pwcancel" style="margin-top:8px">Cancel</button>`:`<button id="pwopen">Change password</button>`)+
-    (pwMsg?`<div class="sub" id="pwmsg">${pwMsg}</div>`:"")+`<button id="out" style="margin-top:8px">Sign out</button></div>`;
-  h+=H("Reminders")+`<div class="card"><div class="sub">Afternoon reminders if your day is not done. Pick one or more.</div><div class="chips">${chips(hoursOf(p))}</div></div>`;
-  h+=`<div class="card sub">Morning message is at 9:30 for the person on duty. No notifications from Friday candle lighting until Shabbat ends.</div>`;
-  h+=H("Notifications")+`<div class="card"><div class="sub">Notifications on this phone: ${pushState==="on"?"on":"off"}</div><button class="${pushState==="on"?"":"pri"}" id="push">${pushState==="on"?"Turn on again (if you changed phone settings)":"Turn on notifications"}</button></div>`;
-  if(isAndroid)h+=batteryHelp();
-  h+=H("App")+`<div class="card"><div class="big" style="font-size:18px">App version</div><div class="sub">${curBuild?"Installed: build "+curBuild:"Version info appears in the Android app."}</div><button id="chk">Check for updates</button><div class="sub" id="chkmsg">${chkMsg}</div></div>`;
   const LN=window.Capacitor&&window.Capacitor.isPluginAvailable&&window.Capacitor.isPluginAvailable("LocalNotifications");
-  if(LN)h+=`<div class="card"><div class="big" style="font-size:18px">Test on this phone</div><div class="sub">Shows a notification made by the phone itself, 1 minute after you tap. It does not use the internet. Put the app in the background after tapping.</div><button class="pri" id="ltest">Test notification (in 1 minute)</button><div class="sub" id="ltmsg"></div></div>`;
+  const row=(page,label,value="")=>`<button class="setrow" data-set="${page}"><span>${label}</span><span class="setvalue">${value}<span class="chev">›</span></span></button>`;
+  if(!settingsPage)return `<h1>Settings</h1><div class="setidentity"><b>${me}</b>${un?`<span>@${un}</span>`:""}</div>
+    <h2 class="setlabel">ACCOUNT</h2><div class="setgroup">${row("password","Change password")}</div>
+    <h2 class="setlabel">PREFERENCES</h2><div class="setgroup">${row("reminders","Reminder times",hoursOf(p).map(x=>x+":00").join(", "))}${row("notifications","Notifications",pushState==="on"?"On":"Off")}</div>
+    <h2 class="setlabel">APP</h2><div class="setgroup">${row("version","Version & updates",curBuild?"Build "+curBuild:"")}${LN?row("test","Test notification"):""}</div>
+    <button class="setout" id="out">Sign out</button>`;
+  const titles={password:"Change password",reminders:"Reminder times",notifications:"Notifications",version:"Version & updates",test:"Test notification"};
+  let h=`<button class="setback" id="setback">‹ Settings</button><h1>${titles[settingsPage]||"Settings"}</h1>`;
+  if(settingsPage==="password")h+=`<p class="sub">Use at least 8 characters for your new password.</p><input id="pw0" type="password" placeholder="Current password" autocomplete="current-password"><input id="pw1" type="password" placeholder="New password" autocomplete="new-password"><input id="pw2" type="password" placeholder="New password again" autocomplete="new-password"><button class="pri" id="pwgo">Save new password</button>${pwMsg?`<p class="sub" id="pwmsg">${pwMsg}</p>`:""}`;
+  if(settingsPage==="reminders")h+=`<p class="sub">If your clean day is not done, remind you at:</p><div class="chips">${chips(hoursOf(p))}</div><p class="sub">Changes save automatically. You also get a 9:30 morning message on your clean day.</p><p class="sub">No notifications from Friday candle lighting until Shabbat ends.</p>`;
+  if(settingsPage==="notifications")h+=`<p>Notifications on this phone: <b>${pushState==="on"?"On":"Off"}</b></p><p class="sub">For your clean day, reminders and swaps.</p><button class="pri" id="push">${pushState==="on"?"Refresh permission":"Turn on notifications"}</button>`;
+  if(settingsPage==="version")h+=`<p>${curBuild?"Installed: build "+curBuild:"Version info appears in the Android app."}</p><button id="chk">Check for updates</button><p class="sub" id="chkmsg">${chkMsg}</p>`;
+  if(settingsPage==="test"&&LN)h+=`<p class="sub">Shows a notification made by this phone after 1 minute. Put the app in the background after tapping.</p><button class="pri" id="ltest">Test notification</button><p class="sub" id="ltmsg"></p>`;
   return h;
 }
 const allClaimed=()=>NAMES.every(n=>!!claims[slug(n)]);
@@ -376,13 +378,14 @@ function render(){
     document.getElementById("nav").hidden=true;
     el.innerHTML=`<h1>Last step</h1><div class="card"><div class="big" style="font-size:18px">1. Notifications</div><div class="sub">Needed for the 9:30 message, reminders and swaps.</div><button class="${pushState==="on"?"":"pri"}" id="push">${pushState==="on"?"Notifications are on":"Turn on notifications"}</button><div class="sub">On Android this also asks to allow background running, so reminders arrive on time.</div></div>${isAndroid?batteryHelp().replace("Keep reliable","").replace("Keep reminders reliable","2. Battery"):""}<button class="pri" id="fin">${isAndroid?"I did both, finish":"Finish"}</button>`+(err?`<p id="err">${err}</p>`:"");
     el.querySelector("#push").onclick=enablePush;
+    if(isAndroid)setTimeout(battRefresh,0);
     el.querySelector("#fin").onclick=async()=>{await askBattery(false);localStorage.setItem("setup_"+slug(me),"1");tab="today";render()};
     return}
   el.innerHTML=updateCard()+(tab==="today"?viewToday():tab==="cal"?viewCal():tab==="swaps"?viewSwaps():viewSettings())+(err?`<p id="err">${err}</p>`:"");
   const nav=document.getElementById("nav");nav.hidden=false;
   const n=swaps.filter(s=>s.status==="open"&&s.from!==me&&s.date>=todayStr()&&!isDone(s.date)).length;
   nav.innerHTML=[["today","Today"],["cal","Calendar"],["swaps","Swaps"+(n?` (${n})`:"")],["set","Settings"]].map(([k,l])=>`<button class="${tab===k?"on":""}" data-tab="${k}" style="flex:1"><span class="ic">${ICON[k]}</span><span>${l}</span></button>`).join("");
-  nav.querySelectorAll("button").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;err="";note="";render()});
+  nav.querySelectorAll("button").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;settingsPage="";pwMsg="";err="";note="";render()});
   const q=s=>el.querySelector(s),t=todayStr();
   if(q("#slide")){
     const tr=q("#slide"),th=q("#thumb");let sx=0,sy=0,max=0,t0=0;
@@ -405,6 +408,8 @@ function render(){
   if(q("#upd"))q("#upd").onclick=doUpdate;
   if(q("#updweb"))q("#updweb").onclick=openApkInBrowser;
   if(q("#chk"))q("#chk").onclick=()=>checkUpdate(true);
+  el.querySelectorAll("[data-set]").forEach(b=>b.onclick=()=>{settingsPage=b.dataset.set;pwMsg="";err="";render();window.scrollTo(0,0)});
+  if(q("#setback"))q("#setback").onclick=()=>{settingsPage="";pwMsg="";err="";render();window.scrollTo(0,0)};
   if(q("#pwopen"))q("#pwopen").onclick=()=>{pwOpen=true;pwMsg="";render()};
   if(q("#pwcancel"))q("#pwcancel").onclick=()=>{pwOpen=false;pwMsg="";render()};
   if(q("#pwgo"))q("#pwgo").onclick=async()=>{
@@ -444,7 +449,7 @@ document.addEventListener("click",async e=>{
       if(pr.display!=="granted"){m.textContent="Notifications are blocked for this app in phone settings.";return}
       try{await L.createChannel({id:"rota_test",name:"Clean Rota test",description:"Test notification",importance:5,visibility:1,vibration:true})}catch(_){}
       const at=new Date(Date.now()+60000);
-      await L.schedule({notifications:[{id:7001,title:"Clean Rota",body:"Test: notification shown by this phone itself.",channelId:"rota_test",schedule:{at,allowWhileIdle:true}}]});
+      await L.schedule({notifications:[{id:7001,smallIcon:"ic_stat_rota",iconColor:"#0d9488",title:"Clean Rota",body:"Test: notification shown by this phone itself.",channelId:"rota_test",schedule:{at,allowWhileIdle:true}}]});
       const t=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Jerusalem",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}).format(at);
       m.textContent="Scheduled for "+t+". Press Home now and wait.";
     }catch(x){m.textContent="Could not schedule: "+(x&&x.message||x)}
