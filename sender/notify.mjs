@@ -65,6 +65,14 @@ const MSG={
 };
 const langOf=p=>(p&&p.lang==="he")?"he":"en";
 // msg is either [title,body] or a function lang => [title,body] (or {title,body,data}).
+// Phones on build 27+ get data-only high-priority pushes, shown natively even if the app was swiped away.
+const buildOf=p=>Number(p&&p.appInfo&&p.appInfo.build)||0;
+const fcmMsg=(t,p,title,body,data,force)=>{
+  const dataOnly=force==="data"||(force!=="notif"&&buildOf(p)>=27);
+  return dataOnly
+    ?{token:t,data:{...(data||{}),rota:"1",title,body},android:{priority:"high",ttl:10800000}}
+    :{token:t,notification:{title,body},android:{priority:"high",ttl:10800000,notification:{channelId:"rota_alerts",defaultSound:true,priority:"high"}},...(data?{data}:{})};
+};
 async function sendTo(names,msg){
   const sentTok=new Set();
   for(const n of names){
@@ -76,7 +84,7 @@ async function sendTo(names,msg){
       if(tokOwner[t]&&tokOwner[t].k!==slug(n)){log("token owned by another name, skipped for",n);continue}
       if(sentTok.has(t))continue;sentTok.add(t);
       if(DRY){log("DRY fcm",n,title,body);continue}
-      try{const id=await admin.messaging().send({token:t,notification:{title,body},android:{priority:"high",ttl:10800000,notification:{channelId:"rota_alerts",defaultSound:true,priority:"high"}},...(data?{data}:{})});log("fcm ok",n,String(id).slice(-12))}
+      try{const id=await admin.messaging().send(fcmMsg(t,p,title,body,data));log("fcm ok",n,buildOf(p)>=27?"data":"notif",String(id).slice(-12))}
       catch(e){log("fcm fail",n,e.code)}
     }
     for(const s of p.webSubs||[]){
@@ -99,7 +107,7 @@ try{
       if(!p||(nf+nw)===0){console.log("::error::oneshot "+o.name+": no device registered (fcm "+nf+", web "+nw+")");}
       else{
         let ok=0,bad=[];
-        for(const t of p.fcm||[]){try{await admin.messaging().send({token:t,notification:{title:o.title,body:o.body},android:{priority:"high"}});ok++}catch(e){bad.push(e.code)}}
+        for(const t of p.fcm||[]){try{await admin.messaging().send(fcmMsg(t,p,o.title,o.body,null,o.mode));ok++}catch(e){bad.push(e.code)}}
         for(const s of p.webSubs||[]){try{await webpush.sendNotification(JSON.parse(s),JSON.stringify({title:o.title,body:o.body}));ok++}catch(e){bad.push(e.statusCode)}}
         console.log("::notice::oneshot "+o.name+": sent "+ok+" of "+(nf+nw)+" devices, failures "+JSON.stringify(bad));
         if(ok>0)await mark(k);
