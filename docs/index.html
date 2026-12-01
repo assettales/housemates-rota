@@ -121,6 +121,10 @@ html.home .hero .cheer{padding:8px;margin:6px 0;font-size:16px}
 html.home .hero .extra{padding-top:10px}
 html.home .hero .slide,html.home .hero .status{margin-top:8px}
 @media(max-height:700px){html.home .hero .big{font-size:34px}html.home .hero .wd{width:32px;height:32px}}
+html.home .hero.full>*{flex-shrink:0}
+@media(max-height:640px){html.home .hi{display:none}html.home body{padding-top:calc(env(safe-area-inset-top) + 8px)}html.home .hero.full{padding:12px}html.home .hero .big{font-size:30px}html.home .hero .status{padding:9px 14px;font-size:17px}html.home .hero .slide{height:50px;margin:8px 0}html.home .hero .thumb{width:42px;height:42px}html.home .hero button{min-height:42px;margin:4px 0;padding:8px 14px}html.home .hero .extra{padding-top:6px}html.home .hero .wcol{gap:3px}html.home .hero .wd{width:28px;height:28px}}
+html.home .hero.t1 .wkt,html.home .hero.t1 .sub:not(.who){display:none}html.home .hero.t1 .big{font-size:26px}
+html.home .hero.t2 .extra{display:none}
 </style></head><body>
 <div id="app"><div class="splash"><img src="icon.svg?v=7" width="88" height="88" alt=""><div class="spin"></div><div class="sk w60"></div><div class="sk"></div><div class="sk"></div><div class="brand">by Little Rocket</div></div></div>
 <div class="nav" id="nav" hidden></div>
