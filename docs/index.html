@@ -78,6 +78,8 @@ input{font:inherit;width:100%;min-height:50px;border-radius:14px;border:1px soli
 .hero button.sm{background:rgba(255,255,255,.2);color:#fff;border-color:rgba(255,255,255,.5)}
 .hero button:disabled{background:rgba(255,255,255,.18);color:#fff;border-color:transparent}
 .hero .pill.ok,.hero .pill.bad{background:#fff}
+.hero .rate{margin-top:14px;text-align:center}.hero .rate .rq{font-weight:700;font-size:15px;margin-bottom:8px;color:#fff}.hero .rate .rd{font-weight:500;opacity:.8}.hero .rate .rb{display:flex;gap:10px}.hero .rate button{flex:1;margin:0;min-height:46px;padding:8px 6px;font-size:14px;background:rgba(255,255,255,.18);color:#fff;border:1.5px solid rgba(255,255,255,.5)}.hero .rate button.on{background:#fff;color:#0f766e;border-color:#fff}.hero .rate .rs{margin-top:6px;font-size:12px;color:rgba(255,255,255,.85)}
+.cell.today .sc{color:inherit}.cell{cursor:pointer}.cell.sel{border-color:var(--ink)}.cell .sc{font-weight:800}.cell .sc.up{color:var(--ok)}.cell .sc.dn{color:var(--bad)}.cell .sc.ze{opacity:.7}
 .nav{border-radius:22px 22px 0 0;box-shadow:0 -6px 24px rgba(15,23,42,.08)}
 button{transition:transform .08s}button:active{transform:scale(.98)}
 button.pri{box-shadow:0 6px 16px rgba(13,148,136,.25)}
@@ -157,5 +159,5 @@ input:focus,button:focus-visible,.picker:focus-visible{box-shadow:0 0 0 4px rgba
 if(rr){var a=document.getElementById("app");if(a)a.innerHTML='<div style="padding:30vh 20px;text-align:center"><p>Could not load the app.</p><button onclick="location.reload()" style="padding:14px 28px;font-size:16px;border-radius:14px;border:0;background:#0d9488;color:#fff">Reload</button></div>';return}
 try{sessionStorage.setItem("rr","1")}catch(e){}
 (async function(){try{var rs=await navigator.serviceWorker.getRegistrations();for(var r of rs)await r.unregister();for(var k of await caches.keys())await caches.delete(k)}catch(e){}location.replace(location.pathname+"?r="+Date.now())})()},10000)</script>
-<script type="module" src="app.js?v=13"></script>
+<script type="module" src="app.js?v=14"></script>
 </body></html>

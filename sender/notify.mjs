@@ -1,6 +1,6 @@
 import admin from "firebase-admin";
 import webpush from "web-push";
-import {NAMES,slug,fromNum,dayNum,dowOf,baseAssignee,kind} from "../docs/rota.js";
+import {NAMES,slug,fromNum,dayNum,dowOf,baseAssignee,kind,RATING,tallyRatings} from "../docs/rota.js";
 
 const DRY=process.env.DRY==="1";
 admin.initializeApp({credential:admin.credential.cert(JSON.parse(process.env.FIREBASE_SA))});
@@ -61,7 +61,14 @@ const MSG={
   motzei:l=>l==="he"?"השבת יצאה. הערב כולם מנקים.":"Shabbat is over. Everyone cleans tonight.",
   swap:(l,from,d)=>l==="he"?from+" לא יכול לנקות ב"+fmtDate(d,l)+". פתחו את האפליקציה כדי לקחת.":from+" can't clean on "+d+". Open the app to take it.",
   swapacc:(l,by,d)=>l==="he"?by+" לקח את "+fmtDate(d,l)+".":by+" took your day "+d+".",
-  done:(l,by,d)=>l==="he"?(by||"מישהו")+" ניקה ("+fmtDate(d,l)+"). הכול בוצע.":(by||"Someone")+" cleaned ("+d+"). Done."
+  done:(l,by,d)=>l==="he"?(by||"מישהו")+" סיים לנקות. דרגו את העבודה באפליקציה.":(by||"Someone")+" just finished cleaning. Rate the job in the app.",
+  // messages to the cleaner, by RATING level key (thresholds live in docs/rota.js)
+  rate:{
+    better:l=>l==="he"?"כמה מהשותפים חושבים שאפשר לעשות עבודה טובה יותר. כדאי לחזור ולתקן קצת.":"A few housemates think you can do a better job. Maybe take another look.",
+    bad:l=>l==="he"?"עבודה גרועה. רוב השותפים לא מרוצים מהניקיון.":"Bad job. Most of the housemates are not happy with the cleaning.",
+    verybad:l=>l==="he"?"עבודה גרועה מאוד. כולם דירגו את הניקיון לא טוב. נא לנקות שוב כמו שצריך.":"Very bad job. Everyone rated the cleaning badly. Please clean again, properly.",
+    good:l=>l==="he"?"כל הכבוד! עבודה טובה. השותפים אהבו את הניקיון.":"Good job! The housemates liked how you cleaned."
+  }
 };
 const langOf=p=>(p&&p.lang==="he")?"he":"en";
 // msg is either [title,body] or a function lang => [title,body] (or {title,body,data}).
@@ -200,6 +207,17 @@ for(const d of days.docs){
   if(d.id>=fromNum(dayNum(today)-2)&&!seen("done:"+d.id)){
     await sendTo(NAMES.filter(n=>n!==v.doneBy),l=>["Clean Rota",MSG.done(l,v.doneBy,d.id)]);
     await mark("done:"+d.id);
+  }
+  // rating messages to the cleaner, once per level per clean. net = good minus not-good votes.
+  if(d.id>=fromNum(dayNum(today)-2)&&kind(d.id)==="single"&&v.doneBy&&Date.now()-(v.doneAt||0)<(RATING.windowHours+24)*3600000){
+    const t=tallyRatings(v.ratings,v.doneBy,v.doneAt);
+    const lv=[...RATING.down.filter(x=>t.net<=-x.net),...RATING.up.filter(x=>t.net>=x.net)];
+    const fresh=lv.filter(x=>!seen("rate:"+d.id+":"+(v.doneAt||0)+":"+x.key));
+    if(fresh.length){
+      const top=fresh[fresh.length-1];
+      await sendTo([v.doneBy],l=>["Clean Rota",MSG.rate[top.key](l)]);
+      for(const x of fresh)await mark("rate:"+d.id+":"+(v.doneAt||0)+":"+x.key);
+    }
   }
 }
 log("run complete");
