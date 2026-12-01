@@ -50,15 +50,33 @@ for(const k of Object.keys(people)){
   const at=(people[k].appInfo&&people[k].appInfo.at)||0;
   for(const t of people[k].fcm||[]){if(!tokOwner[t]||at>tokOwner[t].at)tokOwner[t]={k,at}}
 }
-async function sendTo(names,title,body){
+// Message texts per language. To add a language, add its entry in HEB-style tables below and a case in fmtDate.
+const HEM=["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
+const HED=["א׳","ב׳","ג׳","ד׳","ה׳","ו׳","ש׳"];
+const fmtDate=(d,lang)=>{const [y,m,dd]=d.split("-").map(Number);return lang==="he"?"יום "+HED[dowOf(d)]+", "+dd+" ב"+HEM[m-1]:d};
+const MSG={
+  morning:(l,n)=>l==="he"?"היום יום הניקיון שלך, "+n+".":"Today is your clean day, "+n+".",
+  friday:l=>l==="he"?"יום שישי: היום כולם עוזרים לנקות לפני שבת.":"Friday: everyone helps clean today, before Shabbat.",
+  remind:l=>l==="he"?"תזכורת: עוד לא סימנת שהניקיון בוצע.":"Reminder: you have not marked your clean as done.",
+  motzei:l=>l==="he"?"השבת יצאה. הערב כולם מנקים.":"Shabbat is over. Everyone cleans tonight.",
+  swap:(l,from,d)=>l==="he"?from+" לא יכול לנקות ב"+fmtDate(d,l)+". פתחו את האפליקציה כדי לקחת.":from+" can't clean on "+d+". Open the app to take it.",
+  swapacc:(l,by,d)=>l==="he"?by+" לקח את "+fmtDate(d,l)+".":by+" took your day "+d+".",
+  done:(l,by,d)=>l==="he"?(by||"מישהו")+" ניקה ("+fmtDate(d,l)+"). הכול בוצע.":(by||"Someone")+" cleaned ("+d+"). Done."
+};
+const langOf=p=>(p&&p.lang==="he")?"he":"en";
+// msg is either [title,body] or a function lang => [title,body] (or {title,body,data}).
+async function sendTo(names,msg){
   const sentTok=new Set();
   for(const n of names){
     const p=people[slug(n)];if(!p){log("no device record for",n);continue}
+    let m=typeof msg==="function"?msg(langOf(p)):msg;
+    if(Array.isArray(m))m={title:m[0],body:m[1]};
+    const title=m.title,body=m.body,data=m.data;
     for(const t of p.fcm||[]){
       if(tokOwner[t]&&tokOwner[t].k!==slug(n)){log("token owned by another name, skipped for",n);continue}
       if(sentTok.has(t))continue;sentTok.add(t);
       if(DRY){log("DRY fcm",n,title,body);continue}
-      try{await admin.messaging().send({token:t,notification:{title,body},android:{priority:"high"}})}
+      try{await admin.messaging().send({token:t,notification:{title,body},android:{priority:"high"},...(data?{data}:{})})}
       catch(e){log("fcm fail",n,e.code)}
     }
     for(const s of p.webSubs||[]){
@@ -116,12 +134,12 @@ const assignee=dd.assignee||baseAssignee(today);
 
 // 9:30 morning
 if(mins>=570&&mins<840&&!seen(today+":morning")){
-  if(k0==="single"&&assignee){await sendTo([assignee],"Clean Rota","Today is your clean day, "+assignee.split(" ")[0]+".")}
+  if(k0==="single"&&assignee){await sendTo([assignee],l=>["Clean Rota",MSG.morning(l,assignee.split(" ")[0])])}
   if(k0!=="shabbat")await mark(today+":morning");
 }
 // Friday 1:00 pm: everyone helps clean before Shabbat
 if(k0==="everyone"&&mins>=780&&mins<900&&!seen(today+":friday")){
-  await sendTo(NAMES,"Clean Rota","Friday: everyone helps clean today, before Shabbat.");
+  await sendTo(NAMES,l=>["Clean Rota",MSG.friday(l)]);
   await mark(today+":friday");
 }
 // afternoon reminders per person if not done (one or more times)
@@ -131,14 +149,14 @@ if(k0==="single"&&assignee&&!dd.done){
   for(const h of hrs){
     const key=today+":afternoon:"+h;
     if(mins>=h*60&&mins<h*60+180&&!seen(key)&&!seen(today+":afternoon")){
-      await sendTo([assignee],"Clean Rota","Reminder: you have not marked your clean as done.");
+      await sendTo([assignee],l=>["Clean Rota",MSG.remind(l)]);
       await mark(key);
     }
   }
 }
 // Motzei Shabbat: everyone cleans (Saturday evening, after havdalah)
 if(d0===6&&now>=new Date(havdalah.getTime()+5*60000)&&!seen(today+":motzei")){
-  await sendTo(NAMES,"Clean Rota","Shabbat is over. Everyone cleans tonight.");
+  await sendTo(NAMES,l=>["Clean Rota",MSG.motzei(l)]);
   await mark(today+":motzei");
 }
 // New APK build: tell Android users to update (web users update by themselves)
@@ -149,7 +167,7 @@ try{
     const b=Number(mm[1]);
     if(state.apkBuild===undefined){log("apk build baseline",b);if(!DRY)await stateRef.set({apkBuild:b},{merge:true})}
     else if(b>state.apkBuild){
-      await sendTo(NAMES,"Update available","A new Clean Rota version is ready. Open the app to update.");
+      await sendTo(NAMES,l=>({title:l==="he"?"יש עדכון":"Update available",body:l==="he"?"יצאה גרסה חדשה של Clean Rota. פתחו את האפליקציה כדי לעדכן.":"A new Clean Rota version is ready. Open the app to update.",data:{type:"update"}}));
       if(!DRY)await stateRef.set({apkBuild:b},{merge:true});
     }
   }
@@ -159,11 +177,11 @@ const sw=await db.collection("swaps").get();
 for(const d of sw.docs){
   const s=d.data();
   if(s.status==="open"&&s.date>=today&&!seen("swap:"+d.id)&&!seen("swap:"+d.id+":"+s.createdAt)){
-    await sendTo(NAMES.filter(n=>n!==s.from),"Clean Rota",s.from+" can't clean on "+s.date+". Open the app to take it.");
+    await sendTo(NAMES.filter(n=>n!==s.from),l=>["Clean Rota",MSG.swap(l,s.from,s.date)]);
     await mark("swap:"+d.id+":"+s.createdAt);
   }
   if(s.status==="accepted"&&!seen("swapacc:"+d.id)){
-    await sendTo([s.from],"Clean Rota",s.acceptedBy+" took your day "+s.date+".");
+    await sendTo([s.from],l=>["Clean Rota",MSG.swapacc(l,s.acceptedBy,s.date)]);
     await mark("swapacc:"+d.id);
   }
 }
@@ -171,7 +189,7 @@ const days=await db.collection("days").where("done","==",true).get();
 for(const d of days.docs){
   const v=d.data();
   if(d.id>=fromNum(dayNum(today)-2)&&!seen("done:"+d.id)){
-    await sendTo(NAMES.filter(n=>n!==v.doneBy),"Clean Rota",(v.doneBy||"Someone")+" cleaned ("+d.id+"). Done.");
+    await sendTo(NAMES.filter(n=>n!==v.doneBy),l=>["Clean Rota",MSG.done(l,v.doneBy,d.id)]);
     await mark("done:"+d.id);
   }
 }

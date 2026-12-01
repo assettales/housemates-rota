@@ -6,11 +6,28 @@ import {initializeFirestore,persistentLocalCache,collection,doc,getDoc,onSnapsho
 const cfg={apiKey:"AIzaSyDrCjDE0P4Q0jsYTr91vk9B1sjpMX9iyJ4",authDomain:"clean-rota-adira.firebaseapp.com",projectId:"clean-rota-adira",storageBucket:"clean-rota-adira.firebasestorage.app",messagingSenderId:"41349612599",appId:"1:41349612599:web:f850466111ce0463a2abb2"};
 const app=initializeApp(cfg),auth=getAuth(app),db=initializeFirestore(app,{localCache:persistentLocalCache(),experimentalAutoDetectLongPolling:true});
 
-const DOW=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
-const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const HE={"Sign in": "התחברות", "First time": "פעם ראשונה", "Choose your name": "בחרו את השם שלכם", "Create a username": "בחירת שם משתמש", "Create a password (8+ characters)": "בחירת סיסמה (8 תווים לפחות)", "Repeat password": "הקלידו שוב את הסיסמה", "Username": "שם משתמש", "Password": "סיסמה", "Create my login": "יצירת משתמש", "Who are you?": "מי אתם?", "Every name already has a login. Use Sign in.": "לכל השמות כבר יש משתמש. עברו להתחברות.", "Nobody has a login yet. Tap First time.": "עדיין אין אף משתמש. לחצו על ״פעם ראשונה״.", "Cancel": "ביטול", "Choose your name.": "יש לבחור שם.", "Username: 3 to 20 letters, numbers, dot, dash or underscore.": "שם משתמש: 3 עד 20 אותיות באנגלית, ספרות, נקודה, מקף או קו תחתון.", "That username is taken. Pick another.": "שם המשתמש הזה תפוס. בחרו אחר.", "Password must be at least 8 characters.": "הסיסמה חייבת להכיל 8 תווים לפחות.", "Passwords do not match.": "הסיסמאות לא תואמות.", "That name or username was just taken. Pick another or sign in.": "השם או שם המשתמש נתפסו הרגע. בחרו אחר או התחברו.", "This name already has a login. Use Sign in.": "לשם הזה כבר יש משתמש. עברו להתחברות.", "Could not create the login: {0}": "לא הצלחנו ליצור את המשתמש: {0}", "Enter your username.": "יש להזין שם משתמש.", "Enter your password.": "יש להזין סיסמה.", "Wrong username or password.": "שם משתמש או סיסמה שגויים.", "Could not sign in: {0}": "ההתחברות נכשלה: {0}", "Welcome, {0}": "היי, {0}", "Choose your username": "בחירת שם משתמש", "From now on you sign in with this username and your password. 3 to 20 letters or numbers.": "מעכשיו מתחברים עם שם המשתמש הזה והסיסמה. 3 עד 20 אותיות או ספרות.", "Save username": "שמירת שם משתמש", "Not now": "לא עכשיו", "Could not save that username (taken, or not allowed yet). Pick another or tap Not now.": "לא ניתן לשמור את שם המשתמש (תפוס או שעדיין לא מורשה). בחרו אחר או לחצו על ״לא עכשיו״.", "Could not save: {0}": "השמירה נכשלה: {0}", "When should we remind you?": "מתי להזכיר לכם?", "If your clean day is not done yet, we send a reminder at each time you pick. Pick one or more.": "אם יום הניקיון שלכם עוד לא בוצע, נשלח תזכורת בכל שעה שתבחרו. אפשר לבחור כמה שעות.", "Continue": "המשך", "You also get a 9:30 morning message on your clean day. You can change this later in Settings.": "ביום הניקיון שלכם תקבלו גם הודעה בשעה 9:30 בבוקר. אפשר לשנות את זה בהמשך בהגדרות.", "Last step": "שלב אחרון", "Notifications": "התראות", "Needed for the 9:30 message, reminders and swaps.": "נחוצות להודעת 9:30, לתזכורות ולהחלפות.", "Notifications are on": "ההתראות פועלות", "Turn on notifications": "הפעלת התראות", "Finish": "סיום", "Could not open the phone's battery dialog. You can allow background running later in the phone's app settings.": "לא הצלחנו לפתוח את חלון הסוללה. אפשר לאשר הרצה ברקע מאוחר יותר בהגדרות האפליקציה בטלפון.", "Allow permissions": "אישור הרשאות", "Your phone will ask for each one. Tap Allow every time.": "הטלפון ישאל על כל אחת. לחצו ״אפשר״ בכל פעם.", "Run in background": "הרצה ברקע", "The 9:30 message, reminders and swaps.": "הודעת 9:30, תזכורות והחלפות.", "So reminders arrive on time.": "כדי שהתזכורות יגיעו בזמן.", "App updates": "עדכוני אפליקציה", "Lets Clean Rota install its own updates.": "מאפשר ל־Clean Rota להתקין עדכונים בעצמה.", "Allowed": "מאושר", "Not allowed yet": "עוד לא אושר", "Checking...": "בודק...", "Allowed, continue": "הכול מאושר, להמשיך", "Allow": "לאשר", "Continue without allowing": "להמשיך בלי לאשר", "Home": "בית", "Calendar": "לוח שנה", "Swaps": "החלפות", "Settings": "הגדרות", "Today, {0}": "היום, {0}", "Shabbat": "שבת", "No cleaning today. Everyone cleans after Shabbat ends.": "היום אין ניקיון. אחרי צאת השבת כולם מנקים.", "On duty today": "תורן היום", "Everyone": "כולם", "swapped from {0}": "הוחלף מ־{0}", "That's you.": "זה התור שלך.", "Congratulations, and thank you!": "כל הכבוד, ותודה!", "Done": "בוצע", "{0} cleaned today": "{0} ניקה היום", "Not done yet": "עוד לא בוצע", "Scheduled: {0}": "לפי הלוח: {0}", "Undo": "ביטול", "Slide to say you cleaned": "החליקו כדי לדווח שניקיתם", "Slide to mark done": "החליקו לסימון כבוצע", "Can't today? Ask for a swap": "לא מסתדר היום? בקשו החלפה", "This week": "השבוע", "Previous": "הקודם", "Next": "הבא", "You": "אני", "All": "כולם", "by {0}": "ע״י {0}", "done": "בוצע", "Green": "ירוק", "Red": "אדום", "not done": "לא בוצע", "swapped": "הוחלף", "Friday: everyone cleans. Motzaei Shabbat: everyone cleans.": "ביום שישי כולם מנקים. במוצאי שבת כולם מנקים.", "Your clean days": "ימי הניקיון שלכם", "You have no clean days in the next 30 days, so there is nothing to swap.": "אין לכם ימי ניקיון ב־30 הימים הקרובים, אז אין מה להחליף.", "Ask for a swap on a day you can't do. Someone else takes it and you take one of theirs.": "יום מסוים לא מסתדר? בקשו החלפה. מישהו אחר ייקח אותו ואתם תיקחו אחד משלו.", "Message (optional)": "הודעה (לא חובה)", "Requested": "נשלחה בקשה", "Ask for a swap": "בקשת החלפה", "Open requests from others": "בקשות פתוחות מאחרים", "No open swap requests from others.": "אין בקשות החלפה פתוחות מאחרים.", "{0} can't clean on {1}": "{0} לא יכול לנקות ב{1}", "I'll take it": "אני על זה", "Recent swaps": "החלפות אחרונות", "{0} took {1} from {2}": "{0} לקח את {1} מ־{2}", "Requested. The others can see it and get a notification.": "הבקשה נשלחה. האחרים יראו אותה ויקבלו התראה.", "Could not post: {0}": "לא הצלחנו לשלוח: {0}", "ACCOUNT": "חשבון", "PREFERENCES": "העדפות", "APP": "אפליקציה", "Change password": "שינוי סיסמה", "On": "פועל", "Off": "כבוי", "Language": "שפה", "Automatic (phone language)": "אוטומטי (שפת הטלפון)", "Version & updates": "גרסה ועדכונים", "Build {0}": "גרסה {0}", "Test notification": "התראת ניסיון", "Sign out": "התנתקות", "Use at least 8 characters for your new password.": "הסיסמה החדשה צריכה להכיל 8 תווים לפחות.", "Current password": "סיסמה נוכחית", "New password": "סיסמה חדשה", "New password again": "סיסמה חדשה שוב", "Save new password": "שמירת הסיסמה החדשה", "If your clean day is not done, remind you at:": "אם הניקיון שלכם לא בוצע, תזכורת בשעות:", "Changes save automatically. You also get a 9:30 morning message on your clean day. No notifications from Friday candle lighting until Shabbat ends.": "שינויים נשמרים אוטומטית. ביום הניקיון שלכם תקבלו גם הודעה ב־9:30 בבוקר. לא נשלחות התראות מהדלקת נרות בערב שבת ועד צאת השבת.", "Installed: build {0}": "מותקנת גרסה {0}", "Version info appears in the Android app.": "פרטי הגרסה מופיעים באפליקציית האנדרואיד.", "Check for updates": "בדיקת עדכונים", "CONNECTION": "חיבור", "Start-up": "הפעלה", "no data yet": "אין נתונים עדיין", "Connection check": "בדיקת חיבור", "Shows a notification made by this phone after 1 minute. Put the app in the background after tapping.": "מציג התראה שהטלפון יוצר בעצמו כעבור דקה. אחרי הלחיצה עברו למסך הבית של הטלפון.", "Notifications are blocked for this app in phone settings.": "ההתראות חסומות לאפליקציה בהגדרות הטלפון.", "Test: notification shown by this phone itself.": "בדיקה: התראה שהוצגה מהטלפון עצמו.", "Scheduled for {0}. Press Home now and wait.": "מתוזמן ל־{0}. לחצו עכשיו על כפתור הבית וחכו.", "Could not schedule: {0}": "התזמון נכשל: {0}", "Enter your current password.": "יש להזין את הסיסמה הנוכחית.", "New password must be at least 8 characters.": "הסיסמה החדשה חייבת להכיל 8 תווים לפחות.", "The new passwords do not match.": "הסיסמאות החדשות לא תואמות.", "The new password is the same as the current one.": "הסיסמה החדשה זהה לנוכחית.", "Saving...": "שומר...", "Password changed. Use the new one next time you sign in.": "הסיסמה שונתה. בהתחברות הבאה השתמשו בחדשה.", "Current password is wrong.": "הסיסמה הנוכחית שגויה.", "Too many tries. Wait a few minutes.": "יותר מדי ניסיונות. נסו שוב בעוד כמה דקות.", "Could not change it: {0}": "לא הצלחנו לשנות: {0}", "Keep at least one time.": "יש להשאיר לפחות שעה אחת.", "Select all": "בחירת הכול", "Notifications are blocked. Allow them in the phone's app settings.": "ההתראות חסומות. אפשר לאשר אותן בהגדרות האפליקציה בטלפון.", "This browser can't do notifications. On iPhone: Share > Add to Home Screen, then open the app from the home screen.": "הדפדפן הזה לא תומך בהתראות. באייפון: שיתוף > הוספה למסך הבית, ואז פותחים את האפליקציה משם.", "Notifications are blocked in this browser.": "ההתראות חסומות בדפדפן הזה.", "Could not turn on notifications: {0}": "לא הצלחנו להפעיל התראות: {0}", "Push setup failed: {0}": "הגדרת ההתראות נכשלה: {0}", "Downloading {0}%": "מוריד {0}%", "Starting download...": "מתחיל להוריד...", "Allow installs from Clean Rota in the screen that opened, come back, then tap Install.": "אשרו התקנות מ־Clean Rota במסך שנפתח, חזרו לכאן ולחצו ״התקנה״.", "Install": "התקנה", "Retry": "נסו שוב", "The update downloads here, then Android asks you to confirm the install.": "העדכון יורד כאן, ואז אנדרואיד יבקש אישור להתקנה.", "Update the app": "עדכון האפליקציה", "Downloading update": "מוריד עדכון", "Update available": "יש עדכון", "Download finished. Opening the installer...": "ההורדה הסתיימה. פותח את ההתקנה...", "Still starting. This can take a moment on a slow connection.": "עדיין מתחיל. בחיבור איטי זה יכול לקחת רגע.", "This app version cannot download updates by itself.": "הגרסה הזו לא יכולה להוריד עדכונים בעצמה.", "Android needs your OK to install from this app. Allow it, come back and tap Install.": "אנדרואיד צריך את אישורכם להתקנה מהאפליקציה. אשרו, חזרו ולחצו ״התקנה״.", "Installer opened. Tap Install in it. Nothing opened? Tap Update the app again.": "מסך ההתקנה נפתח. לחצו שם על ״התקנה״. לא נפתח כלום? לחצו שוב על ״עדכון האפליקציה״.", "Could not open the installer. Tap Retry.": "לא הצלחנו לפתוח את ההתקנה. לחצו ״נסו שוב״.", "The download did not finish. Check your connection and tap Retry.": "ההורדה לא הסתיימה. בדקו את החיבור ולחצו ״נסו שוב״.", "This is the web version. It updates by itself.": "זו גרסת הרשת. היא מתעדכנת מעצמה.", "Build {0} is available. You have build {1}.": "יש גרסה {0}. אצלכם מותקנת גרסה {1}.", "You have the latest version (build {0}).": "יש לכם את הגרסה האחרונה (גרסה {0}).", "Could not check: {0}": "הבדיקה נכשלה: {0}", "no connection to the update server. Tap Check for updates again": "אין חיבור לשרת העדכונים. לחצו שוב על ״בדיקת עדכונים״", "Marked done.": "סומן כבוצע.", "Show password": "הצגת סיסמה", "Hide password": "הסתרת סיסמה", "Sign in first.": "יש להתחבר קודם.", "Only {0} can mark today done.": "רק {0} יכול לסמן את היום כבוצע.", "That day is already past or done.": "היום הזה כבר עבר או בוצע.", "You have no upcoming day within 30 days to swap with.": "אין לכם יום קרוב ב־30 הימים הקרובים להחלפה.", "Testing...": "בודק...", "Signed in as {0}": "מחוברים בתור {0}"};
+const DOWS={en:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],he:["א׳","ב׳","ג׳","ד׳","ה׳","ו׳","ש׳"]};
+const MONTHSS={en:["January","February","March","April","May","June","July","August","September","October","November","December"],he:["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"]};
+// To add a language: add its strings to STR, its weekday and month names above, and a LANGS entry.
+const STR={he:HE};
+const LANGS={en:{name:"English",rtl:false},he:{name:"עברית",rtl:true}};
+let lang="en",DOW=DOWS.en,MONTHS=MONTHSS.en;
+const detectLang=()=>{const l=((navigator.languages&&navigator.languages[0])||navigator.language||"").toLowerCase().slice(0,2);return l==="iw"?"he":(LANGS[l]?l:"en")};
+const langPref=()=>localStorage.getItem("lang");
+function setLang(){
+  const p=langPref();
+  lang=LANGS[p]?p:detectLang();
+  DOW=DOWS[lang];MONTHS=MONTHSS[lang];
+  document.documentElement.lang=lang;document.documentElement.dir=LANGS[lang].rtl?"rtl":"ltr";
+}
+const tx=(k,...a)=>{const s=(STR[lang]&&STR[lang][k])||k;return s.replace(/\{(\d)\}/g,(_,i)=>a[i]===undefined?"":a[i])};
+const rtl=()=>LANGS[lang].rtl;
+const bidi=s=>rtl()&&s?"\u2068"+s+"\u2069":s;
+setLang();
 
 const todayStr=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jerusalem"}).format(new Date());
-const fmt=s=>{const d=dowOf(s),[y,m,dd]=s.split("-").map(Number);return `${DOW[d]} ${MONTHS[m-1].slice(0,3)} ${dd}`};
+const fmt=s=>{const d=dowOf(s),[y,m,dd]=s.split("-").map(Number);return lang==="he"?`יום ${DOW[d]}, ${dd} ב${MONTHS[m-1]}`:`${DOW[d]} ${MONTHS[m-1].slice(0,3)} ${dd}`};
 
 const SPLASH=`<div class="splash"><img src="icon.svg?v=7" width="88" height="88" alt=""><div class="sk w60"></div><div class="sk"></div><div class="sk"></div></div>`;
 let selHours=[],asking={},dragging=false,dirty=false,swapPick="",swapMsg="",note="",peopleLoaded=false,claims={},days={},swaps=[],people={},me="",user=null,authReady=false,tab="today",viewMonth=null,err="",authMode="signin",busy=false,pickedName="",usernames={},usernamesLoaded=false;
@@ -44,13 +61,13 @@ function toast(s){
   const old=document.getElementById("toast");if(old)old.remove();
   const d=document.createElement("div");d.id="toast";
   d.style.cssText="position:fixed;left:14px;right:14px;bottom:92px;z-index:50;background:#0f766e;color:#fff;border-radius:16px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.2)";
-  d.innerHTML='<span>Marked done.</span><button style="width:auto;margin:0;min-height:40px;padding:6px 16px;background:#fff;color:#0f766e;border:0">Undo</button>';
+  d.innerHTML='<span>'+tx("Marked done.")+'</span><button style="width:auto;margin:0;min-height:40px;padding:6px 16px;background:#fff;color:#0f766e;border:0">'+tx("Undo")+'</button>';
   d.querySelector("button").onclick=()=>{d.remove();undo(s)};
   document.body.appendChild(d);setTimeout(()=>d.remove(),10000);
 }
 async function markDone(s){
-  if(!me){err="Sign in first.";render();return}
-  if(kind(s)==="single"&&assignee(s)!==me){err="Only "+assignee(s)+" can mark today done.";render();return}
+  if(!me){err=tx("Sign in first.");render();return}
+  if(kind(s)==="single"&&assignee(s)!==me){err=tx("Only {0} can mark today done.",assignee(s));render();return}
   await setDoc(doc(db,"days",s),{done:true,doneBy:me,doneAt:Date.now()},{merge:true});
 }
 async function undo(s){if(kind(s)==="single"&&assignee(s)!==me&&!(days[s]&&days[s].doneBy===me))return;await setDoc(doc(db,"days",s),{done:false,doneBy:null,doneAt:null},{merge:true})}
@@ -63,9 +80,9 @@ async function requestSwap(s,msg){
 }
 async function acceptSwap(sw){
   const t=todayStr();let mine=null;
-  if(sw.date<t||isDone(sw.date)){err="That day is already past or done.";render();return}
+  if(sw.date<t||isDone(sw.date)){err=tx("That day is already past or done.");render();return}
   for(let i=1;i<=30;i++){const s=fromNum(dayNum(sw.date)+i);if(kind(s)==="single"&&assignee(s)===me&&!isDone(s)){mine=s;break}}
-  if(!mine){err="You have no upcoming day within 30 days to swap with.";render();return}
+  if(!mine){err=tx("You have no upcoming day within 30 days to swap with.");render();return}
   const b=writeBatch(db);
   b.set(doc(db,"days",sw.date),{assignee:me,swappedFrom:sw.from},{merge:true});
   b.set(doc(db,"days",mine),{assignee:sw.from,swappedFrom:me},{merge:true});
@@ -84,7 +101,7 @@ const T0=performance.now(),TM={};const tmark=(k,extra)=>{if(TM[k]===undefined)TM
 let netLines=null,netBusy=false;
 const NET_HOSTS=["firestore.googleapis.com","identitytoolkit.googleapis.com","securetoken.googleapis.com","fcm.googleapis.com","firebaseinstallations.googleapis.com","github.com","release-assets.githubusercontent.com","littlerocketapps.github.io","assettales.github.io","api.github.com"];
 async function netCheck(){
-  if(netBusy)return;netBusy=true;netLines=["Testing..."];render();
+  if(netBusy)return;netBusy=true;netLines=[tx("Testing...")];render();
   const out=[];
   await Promise.all(NET_HOSTS.map(async h=>{
     const t=performance.now(),c=new AbortController(),to=setTimeout(()=>c.abort(),8000);
@@ -99,40 +116,39 @@ let settingsPage="",pwOpen=false,pwMsg="";let updateAvail=false,updState="idle",
 const nat=()=>window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Battery;
 const updateCard=()=>{
   if(!updateAvail)return "";
-  const dlLine=updSlow||/^Download finished/.test(updMsg)?updMsg:(updPct>0?`Downloading ${updPct}%`:"Starting download...");
+  const dlLine=updSlow||/^Download finished|^ההורדה הסתיימה/.test(updMsg)?updMsg:(updPct>0?tx("Downloading {0}%",updPct):tx("Starting download..."));
   const b=updState==="dl"?`<div class="bar"><div style="width:${updPct}%"></div></div><div class="sub" id="updmsg">${dlLine}</div>`
-    :updState==="perm"?`<div class="sub">Allow installs from Clean Rota in the screen that opened, come back, then tap Install.</div><button class="pri" id="upd">Install</button>`
-    :updState==="err"?`<button class="pri" id="upd">Retry</button>`
-    :`<div class="sub">The update downloads here, then Android asks you to confirm the install.</div><button class="pri" id="upd">Update the app</button>`;
+    :updState==="perm"?`<div class="sub">${tx("Allow installs from Clean Rota in the screen that opened, come back, then tap Install.")}</div><button class="pri" id="upd">${tx("Install")}</button>`
+    :updState==="err"?`<button class="pri" id="upd">${tx("Retry")}</button>`
+    :`<div class="sub">${tx("The update downloads here, then Android asks you to confirm the install.")}</div><button class="pri" id="upd">${tx("Update the app")}</button>`;
   const st=updMsg&&updState!=="dl"?`<div class="sub" id="updmsg">${updMsg}</div>`:"";
-  const alt="";
-  return `<div class="card okbox"><b>${updState==="dl"?"Downloading update":"Update available"}</b>${b}${st}${alt}</div>`;
+  return `<div class="card okbox"><b>${updState==="dl"?tx("Downloading update"):tx("Update available")}</b>${b}${st}</div>`;
 };
 async function doUpdate(){
   const B=nat();
-  if(!B||!B.download){updState="nodl";updMsg="This app version cannot download updates by itself.";render();return}
+  if(!B||!B.download){updState="nodl";updMsg=tx("This app version cannot download updates by itself.");render();return}
   try{
     if(updState!=="perm"){
       if(!updHooked){updHooked=true;B.addListener("progress",e=>{updPct=e.pct;render()})}
-      updState="dl";updPct=0;updSlow=false;updMsg="Starting download...";render();
-      setTimeout(()=>{if(updState==="dl"&&updPct===0){updSlow=true;updMsg="Still starting. This can take a moment on a slow connection.";render()}},20000);
+      updState="dl";updPct=0;updSlow=false;updMsg=tx("Starting download...");render();
+      setTimeout(()=>{if(updState==="dl"&&updPct===0){updSlow=true;updMsg=tx("Still starting. This can take a moment on a slow connection.");render()}},20000);
       let dlOk=false,why="";
       for(let i=0;i<3&&!dlOk;i++){
         try{await B.download({url:APK_URL});dlOk=true}catch(e){why=(e&&e.message)||String(e);if(i<2)await new Promise(r=>setTimeout(r,1500))}
       }
-      if(!dlOk){updState="err";updSlow=false;updMsg="The download did not finish. Check your connection and tap Retry."+(why?" ("+why.slice(0,80)+")":"");render();return}
-      updMsg="Download finished. Opening the installer...";render();
+      if(!dlOk){updState="err";updSlow=false;updMsg=tx("The download did not finish. Check your connection and tap Retry.")+(why?" ("+why.slice(0,80)+")":"");render();return}
+      updMsg=tx("Download finished. Opening the installer...");render();
     }
     const r=await B.install();
-    if(r&&r.needsPermission){updState="perm";updMsg="Android needs your OK to install from this app. Allow it, come back and tap Install."}
-    else{updState="idle";updSlow=false;updMsg="Installer opened. Tap Install in it. Nothing opened? Tap Update the app again."}
-  }catch(e){updState="err";updMsg="Could not open the installer. Tap Retry."}
+    if(r&&r.needsPermission){updState="perm";updMsg=tx("Android needs your OK to install from this app. Allow it, come back and tap Install.")}
+    else{updState="idle";updSlow=false;updMsg=tx("Installer opened. Tap Install in it. Nothing opened? Tap Update the app again.")}
+  }catch(e){updState="err";updMsg=tx("Could not open the installer. Tap Retry.")}
   render();
 }
 async function checkUpdate(manual){
   const B=nat();
-  if(!B||!B.version){if(manual){chkMsg="This is the web version. It updates by itself.";render()}return}
-  if(manual){chkMsg="Checking...";render()}
+  if(!B||!B.version){if(manual){chkMsg=tx("This is the web version. It updates by itself.");render()}return}
+  if(manual){chkMsg=tx("Checking...");render()}
   try{
     curBuild=(await B.version()).code;
     let n=0;
@@ -141,16 +157,16 @@ async function checkUpdate(manual){
       if(!n&&i<3)await new Promise(r=>setTimeout(r,1500));
     }
     if(!n){
-      let r;try{r=await fetch("https://api.github.com/repos/littlerocketapps/housemates-rota/releases/tags/latest",{cache:"no-store"})}catch(_){throw new Error("no connection to the update server. Tap Check for updates again")}
+      let r;try{r=await fetch("https://api.github.com/repos/littlerocketapps/housemates-rota/releases/tags/latest",{cache:"no-store"})}catch(_){throw new Error(tx("no connection to the update server. Tap Check for updates again"))}
       if(!r.ok)throw new Error("server answered "+r.status);
       const m=/build=(\d+)/.exec((await r.json()).body||"");
       if(!m)throw new Error("no version info");
       n=Number(m[1]);
     }
-    if(n>curBuild){updateAvail=true;chkMsg="Build "+n+" is available. You have build "+curBuild+"."}
-    else chkMsg="You have the latest version (build "+curBuild+").";
+    if(n>curBuild){updateAvail=true;chkMsg=tx("Build {0} is available. You have build {1}.",n,curBuild)}
+    else chkMsg=tx("You have the latest version (build {0}).",curBuild);
     render();
-  }catch(e){if(manual){chkMsg="Could not check: "+((e&&e.message)||e);render()}}
+  }catch(e){if(manual){chkMsg=tx("Could not check: {0}",(e&&e.message)||e);render()}}
 }
 async function askBattery(force){
   const B=nat();
@@ -172,7 +188,7 @@ function hookFg(){
   try{const P=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.PushNotifications;
     if(P&&!window.__fgHooked){window.__fgHooked=1;P.addListener("pushNotificationReceived",n=>showBanner(n&&n.title,n&&n.body));
       P.addListener("pushNotificationActionPerformed",a=>{const n=(a&&a.notification)||{};const t=String(n.title||(n.data&&n.data.title)||"");
-        if(/update available/i.test(t)){tab="set";settingsPage="version";render();window.scrollTo(0,0);checkUpdate(true)}})}}catch(_){}
+        if((n.data&&n.data.type==="update")||/update available|יש עדכון/i.test(t)){tab="set";settingsPage="version";render();window.scrollTo(0,0);checkUpdate(true)}})}}catch(_){}
 }
 function showBanner(title,body){
   try{
@@ -200,45 +216,46 @@ async function enablePush(){
     const P=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.PushNotifications;
     if(P){
       const r=await P.requestPermissions();
-      if(r.receive!=="granted"){if(prevPush===null)localStorage.removeItem("pushOn");else localStorage.setItem("pushOn",prevPush);err="Notifications are blocked. Allow them in the phone's app settings.";render();return}
+      if(r.receive!=="granted"){if(prevPush===null)localStorage.removeItem("pushOn");else localStorage.setItem("pushOn",prevPush);err=tx("Notifications are blocked. Allow them in the phone's app settings.");render();return}
       P.addListener("registration",t=>saveDevice("fcm",t.value));
       hookFg();
-      P.addListener("registrationError",e=>{err="Push setup failed: "+JSON.stringify(e);render()});
+      P.addListener("registrationError",e=>{err=tx("Push setup failed: {0}",JSON.stringify(e));render()});
       await P.register();
     }else{
-      if(!("serviceWorker" in navigator)||!("PushManager" in window)){err="This browser can't do notifications. On iPhone: Share > Add to Home Screen, then open the app from the home screen.";render();return}
-      if(await Notification.requestPermission()!=="granted"){err="Notifications are blocked in this browser.";render();return}
+      if(!("serviceWorker" in navigator)||!("PushManager" in window)){err=tx("This browser can't do notifications. On iPhone: Share > Add to Home Screen, then open the app from the home screen.");render();return}
+      if(await Notification.requestPermission()!=="granted"){err=tx("Notifications are blocked in this browser.");render();return}
       const reg=await navigator.serviceWorker.ready;
       const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(VAPID)});
       await saveDevice("webSubs",JSON.stringify(sub));
     }
     pushState="on";localStorage.setItem("pushOn","1");
-  }catch(e){if(prevPush===null)localStorage.removeItem("pushOn");else localStorage.setItem("pushOn",prevPush);err="Could not turn on notifications: "+(e.message||e)}
+  }catch(e){if(prevPush===null)localStorage.removeItem("pushOn");else localStorage.setItem("pushOn",prevPush);err=tx("Could not turn on notifications: {0}",e.message||e)}
   render();
 }
 const HOURS=[16,17,18,19,20];
 const hoursOf=p=>p.reminderHours&&p.reminderHours.length?p.reminderHours:(p.reminderHour?[p.reminderHour]:[]);
-const fmtH=x=>((x+11)%12+1)+":00 "+(x<12?"AM":"PM");
-const chips=sel=>HOURS.map(x=>`<button class="chip ${sel.includes(x)?"on":""}" data-h="${x}">${fmtH(x)}</button>`).join("")+`<button class="chip ${sel.length===HOURS.length?"on":""}" data-hall="1">Select all</button>`;
+const fmtH=x=>lang==="he"?x+":00":((x+11)%12+1)+":00 "+(x<12?"AM":"PM");
+const chips=sel=>HOURS.map(x=>`<button class="chip ${sel.includes(x)?"on":""}" data-h="${x}">${fmtH(x)}</button>`).join("")+`<button class="chip ${sel.length===HOURS.length?"on":""}" data-hall="1">${tx("Select all")}</button>`;
 const saveHours=arr=>setDoc(doc(db,"people",slug(me)),{reminderHours:arr,reminderHour:arr[0]},{merge:true});
-const full=n=>n?((people[slug(n)]||{}).fullName||n):"";
-const hi=()=>`<div class="hi">Signed in as <b>${full(me)||"..."}</b></div>`;
+const full0=n=>n?((people[slug(n)]||{}).fullName||n):"";
+const full=n=>bidi(full0(n));
+const hi=()=>`<div class="hi">${tx("Signed in as {0}","<b>"+(full(me)||"...")+"</b>")}</div>`;
 function myOpenDays(){
   const t=todayStr(),out=[];
   for(let i=0;i<=30;i++){const s=fromNum(dayNum(t)+i);
     if(kind(s)==="single"&&assignee(s)===me&&!isDone(s)&&!swaps.some(w=>w.status==="open"&&w.from===me&&w.date===s))out.push(s)}
   return out;
 }
-function pwf(id,ph,ac){return `<div class="pw"><input id="${id}" type="password" placeholder="${ph}" autocomplete="${ac}"><button type="button" class="eye" data-eye="${id}" aria-label="Show password">&#128065;</button></div>`}
-document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-eye]");if(!b)return;e.preventDefault();const i=document.getElementById(b.dataset.eye);if(!i)return;const show=i.type==="password";i.type=show?"text":"password";b.classList.toggle("on",show);b.setAttribute("aria-label",show?"Hide password":"Show password")});
+function pwf(id,ph,ac){return `<div class="pw"><input id="${id}" type="password" placeholder="${ph}" autocomplete="${ac}" dir="auto"><button type="button" class="eye" data-eye="${id}" aria-label="${tx("Show password")}">&#128065;</button></div>`}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-eye]");if(!b)return;e.preventDefault();const i=document.getElementById(b.dataset.eye);if(!i)return;const show=i.type==="password";i.type=show?"text":"password";b.classList.toggle("on",show);b.setAttribute("aria-label",show?tx("Hide password"):tx("Show password"))});
 const ini=n=>(n||"").split(" ").map(w=>w[0]||"").join("").slice(0,2).toUpperCase();
 function weekStrip(t){
-  const start=dayNum(t)-dowOf(t),L=["S","M","T","W","T","F","S"];let c="",total=0,got=0;
+  const start=dayNum(t)-dowOf(t),L=lang==="he"?["א","ב","ג","ד","ה","ו","ש"]:["S","M","T","W","T","F","S"];let c="",total=0,got=0;
   for(let i=0;i<7;i++){
     const s=fromNum(start+i),k=kind(s),d=isDone(s),isT=s===t,past=dayNum(s)<dayNum(t);
     let cls="wd",inner="";
     if(k==="shabbat"){cls+=" sh";inner="&middot;"}
-    else{total++;if(d){got++;cls+=" ok";inner="&#10003;"}else if(past){cls+=" miss";inner="&times;"}else inner=k==="everyone"?"All":ini(assignee(s))}
+    else{total++;if(d){got++;cls+=" ok";inner="&#10003;"}else if(past){cls+=" miss";inner="&times;"}else inner=k==="everyone"?tx("All"):ini(assignee(s))}
     if(isT)cls+=" now";
     c+=`<div class="${cls.indexOf("wd")>=0?"wcol":""}"><span class="wl">${L[i]}</span><span class="${cls}">${inner}</span></div>`;
   }
@@ -253,22 +270,22 @@ function streakOf(t){
 function viewToday(){
   const t=todayStr(),k=kind(t),who=assignee(t),done=isDone(t),mine=k==="single"&&who===me;
   const sf=days[t]&&days[t].swappedFrom;
-  let h=hi()+`<h1>Today, ${fmt(t)}</h1><div class="card hero full">`;
-  if(k==="shabbat")h+=`<div class="big">Shabbat</div><div class="sub">No cleaning today. Everyone cleans after Shabbat ends.</div>`;
+  let h=hi()+`<h1>${tx("Today, {0}",fmt(t))}</h1><div class="card hero full">`;
+  if(k==="shabbat")h+=`<div class="big">${tx("Shabbat")}</div><div class="sub">${tx("No cleaning today. Everyone cleans after Shabbat ends.")}</div>`;
   else{
-    h+=`<div class="sub">On duty today</div><div class="big">${k==="everyone"?"Everyone":full(who)}</div>`;
-    if(k==="single"&&sf&&sf!==who)h+=`<div class="sub">&#8644; swapped from ${full(sf)}</div>`;
-    if(mine)h+=`<div class="sub">That's you.</div>`;
-    if(done&&days[t].doneBy===me)h+=`<div class="cheer">&#127881; Congratulations, and thank you!</div>`;
-    h+=done?`<div class="status ok">&#10003; Done</div>${days[t].doneBy===me?"":`<div class="sub who">${full(days[t].doneBy)} cleaned today</div>`}`:`<div class="status bad">Not done yet</div>`;
-    if(done&&k==="single"&&days[t].doneBy!==who)h+=`<div class="sub">Scheduled: ${full(who)}</div>`;
-    if(done)h+=(k==="everyone"||mine||days[t].doneBy===me)?`<button class="sm" id="undo">Undo</button>`:"";
-    else if(k==="everyone"||mine)h+=`<div class="slide" id="slide"><div class="slabel">Slide to ${k==="everyone"?"say you cleaned":"mark done"}</div><div class="thumb" id="thumb">&#10140;</div></div>`;
-    if(!done&&mine)h+=`<button class="ghost" id="swap">Can't today? Ask for a swap</button>`;
+    h+=`<div class="sub">${tx("On duty today")}</div><div class="big">${k==="everyone"?tx("Everyone"):full(who)}</div>`;
+    if(k==="single"&&sf&&sf!==who)h+=`<div class="sub">&#8644; ${tx("swapped from {0}",full(sf))}</div>`;
+    if(mine)h+=`<div class="sub">${tx("That's you.")}</div>`;
+    if(done&&days[t].doneBy===me)h+=`<div class="cheer">&#127881; ${tx("Congratulations, and thank you!")}</div>`;
+    h+=done?`<div class="status ok">&#10003; ${tx("Done")}</div>${days[t].doneBy===me?"":`<div class="sub who">${tx("{0} cleaned today",full(days[t].doneBy))}</div>`}`:`<div class="status bad">${tx("Not done yet")}</div>`;
+    if(done&&k==="single"&&days[t].doneBy!==who)h+=`<div class="sub">${tx("Scheduled: {0}",full(who))}</div>`;
+    if(done)h+=(k==="everyone"||mine||days[t].doneBy===me)?`<button class="sm" id="undo">${tx("Undo")}</button>`:"";
+    else if(k==="everyone"||mine)h+=`<div class="slide" id="slide"><div class="slabel">${tx(k==="everyone"?"Slide to say you cleaned":"Slide to mark done")}</div><div class="thumb" id="thumb">&#10140;</div></div>`;
+    if(!done&&mine)h+=`<button class="ghost" id="swap">${tx("Can't today? Ask for a swap")}</button>`;
   }
   {const o=localStorage.getItem("todayOpt")||"C",w=weekStrip(t),st=streakOf(t);
    let x="";
-   if(o==="A"||o==="C")x+=`<div class="wkt">This week</div>${w.html}`;
+   if(o==="A"||o==="C")x+=`<div class="wkt">${tx("This week")}</div>${w.html}`;
       if(x)h+=`<div class="extra">${x}</div>`}
   h+=`</div>`;
   return h;
@@ -276,7 +293,7 @@ function viewToday(){
 function viewCal(){
   const t=todayStr();if(!viewMonth)viewMonth=t.slice(0,7);
   const [y,m]=viewMonth.split("-").map(Number);
-  let h=`<h1>${MONTHS[m-1]} ${y}</h1><div class="row"><button class="sm" id="pm">Previous</button><button class="sm" id="nm">Next</button></div><div class="grid">`;
+  let h=`<h1>${MONTHS[m-1]} ${y}</h1><div class="row"><button class="sm" id="pm">${tx("Previous")}</button><button class="sm" id="nm">${tx("Next")}</button></div><div class="grid">`;
   h+=DOW.map(d=>`<div class="dow">${d}</div>`).join("");
   const dk=Object.keys(days).filter(x=>days[x]&&days[x].done).sort(),floor=dk[0]||t;
   const first=`${viewMonth}-01`,lead=dowOf(first),dim=new Date(Date.UTC(y,m,0)).getUTCDate();
@@ -284,13 +301,13 @@ function viewCal(){
   for(let d=1;d<=dim;d++){
     const s=`${viewMonth}-${String(d).padStart(2,"0")}`,k=kind(s),past=s<t,done=isDone(s),miss=past&&!done&&k!=="shabbat"&&s>=floor;
     const sw=days[s]&&days[s].swappedFrom&&days[s].swappedFrom!==assignee(s)?"&#8644;":"";
-    const by=done&&k==="single"&&days[s].doneBy&&days[s].doneBy!==assignee(s)?"<br>by "+full(days[s].doneBy).split(" ")[0]:"";
-    const label=sw+(k==="single"?(assignee(s)===me?"You":`<span class="shab">${assignee(s).startsWith("Ari")?assignee(s):assignee(s).split(" ")[0]}</span>`):k==="everyone"?"All":"<span class=\"shab\">Shabbat</span>");
+    const by=done&&k==="single"&&days[s].doneBy&&days[s].doneBy!==assignee(s)?"<br>"+tx("by {0}",bidi(full0(days[s].doneBy).split(" ")[0])):"";
+    const label=sw+(k==="single"?(assignee(s)===me?tx("You"):`<span class="shab">${assignee(s).startsWith("Ari")?assignee(s):assignee(s).split(" ")[0]}</span>`):k==="everyone"?tx("All"):"<span class=\"shab\">"+tx("Shabbat")+"</span>");
     const cls=["cell",s===t?"today":"",done?"done":"",miss?"miss":"",k==="shabbat"?"off":"",(k==="single"&&assignee(s)===me)?"mine":""].join(" ");
-    h+=`<div class="cell ${cls}"><b>${d}</b>${label}${done?"<br>done":""}</div>`;
+    h+=`<div class="cell ${cls}"><b>${d}</b>${label}${done?"<br>"+tx("done"):""}</div>`;
   }
   h+=`</div>`;
-  h+=`<div class="card"><div class="sub"><span class="pill ok">Green</span> done &nbsp; <span class="pill bad">Red</span> not done &nbsp; &#8644; swapped<br>Friday: everyone cleans. Motzaei Shabbat: everyone cleans.</div></div>`;
+  h+=`<div class="card"><div class="sub"><span class="pill ok">${tx("Green")}</span> ${tx("done")} &nbsp; <span class="pill bad">${tx("Red")}</span> ${tx("not done")} &nbsp; &#8644; ${tx("swapped")}<br>${tx("Friday: everyone cleans. Motzaei Shabbat: everyone cleans.")}</div></div>`;
   return h;
 }
 function viewSwaps(){
@@ -298,24 +315,24 @@ function viewSwaps(){
   const live=s=>s.status==="open"&&s.date>=t&&!isDone(s.date);
   const others=swaps.filter(s=>live(s)&&s.from!==me).sort((a,b)=>a.date<b.date?-1:1);
   const mine=[];for(let i=0;i<=30;i++){const s=fromNum(dayNum(t)+i);if(kind(s)==="single"&&assignee(s)===me&&!isDone(s))mine.push(s)}
-  let h=hi()+`<h1>Swaps</h1>`;
+  let h=hi()+`<h1>${tx("Swaps")}</h1>`;
   if(note)h+=`<div class="card okbox">${note}</div>`;
-  h+=`<div class="card"><div class="big" style="font-size:20px">Your clean days</div>`;
-  if(!mine.length)h+=`<div class="sub">You have no clean days in the next 30 days, so there is nothing to swap.</div>`;
+  h+=`<div class="card"><div class="big" style="font-size:20px">${tx("Your clean days")}</div>`;
+  if(!mine.length)h+=`<div class="sub">${tx("You have no clean days in the next 30 days, so there is nothing to swap.")}</div>`;
   else{
-    h+=`<div class="sub">Ask for a swap on a day you can't do. Someone else takes it and you take one of theirs.</div><input id="swm" maxlength="200" placeholder="Message (optional)" value="${swapMsg.replace(/"/g,"&quot;")}">`;
+    h+=`<div class="sub">${tx("Ask for a swap on a day you can't do. Someone else takes it and you take one of theirs.")}</div><input id="swm" maxlength="200" dir="auto" placeholder="${tx("Message (optional)")}" value="${swapMsg.replace(/"/g,"&quot;")}">`;
     for(const s of mine){
       const o=openFor(s);
-      h+=`<div class="row dayrow"><b>${fmt(s)}</b>`+(o?`<span><span class="pill ok">Requested</span> <button class="sm" data-cancel="${o.id}">Cancel</button></span>`:`<button class="sm pri" data-ask="${s}">Ask for a swap</button>`)+`</div>`;
+      h+=`<div class="row dayrow"><b>${fmt(s)}</b>`+(o?`<span><span class="pill ok">${tx("Requested")}</span> <button class="sm" data-cancel="${o.id}">${tx("Cancel")}</button></span>`:`<button class="sm pri" data-ask="${s}">${tx("Ask for a swap")}</button>`)+`</div>`;
     }
   }
-  h+=`</div><h2>Open requests from others</h2>`;
-  if(!others.length)h+=`<div class="card sub">No open swap requests from others.</div>`;
+  h+=`</div><h2>${tx("Open requests from others")}</h2>`;
+  if(!others.length)h+=`<div class="card sub">${tx("No open swap requests from others.")}</div>`;
   for(const s of others){
-    h+=`<div class="card"><b>${full(s.from)}</b> can't clean on <b>${fmt(s.date)}</b>${s.msg?`<div class="sub">"${s.msg.replace(/</g,"&lt;")}"</div>`:""}<button class="pri" data-accept="${s.id}">I'll take it</button></div>`;
+    h+=`<div class="card">${tx("{0} can't clean on {1}","<b>"+full(s.from)+"</b>","<b>"+fmt(s.date)+"</b>")}${s.msg?`<div class="sub">"${s.msg.replace(/</g,"&lt;")}"</div>`:""}<button class="pri" data-accept="${s.id}">${tx("I'll take it")}</button></div>`;
   }
   const rec=swaps.filter(s=>s.status==="accepted").sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).slice(0,5);
-  if(rec.length){h+=`<h2>Recent swaps</h2>`;for(const s of rec)h+=`<div class="card sub">${full(s.acceptedBy)} took ${fmt(s.date)} from ${full(s.from)}</div>`}
+  if(rec.length){h+=`<h2>${tx("Recent swaps")}</h2>`;for(const s of rec)h+=`<div class="card sub">${tx("{0} took {1} from {2}",full(s.acceptedBy),fmt(s.date),full(s.from))}</div>`}
   return h;
 }
 const isAndroid=/Android/i.test(navigator.userAgent);
@@ -324,18 +341,22 @@ function viewSettings(){
   const p=people[slug(me)]||{};
   const un=(Object.keys(usernames).find(k=>usernames[k].slug===slug(me)))||"";
   const LN=window.Capacitor&&window.Capacitor.isPluginAvailable&&window.Capacitor.isPluginAvailable("LocalNotifications");
-  const row=(page,label,value="")=>`<button class="setrow" data-set="${page}"><span>${label}</span><span class="setvalue">${value}<span class="chev">›</span></span></button>`;
-  if(!settingsPage)return `<h1>Settings</h1><div class="setidentity"><b>${me}</b>${un?`<span>@${un}</span>`:""}</div>
-    <h2 class="setlabel">ACCOUNT</h2><div class="setgroup">${row("password","Change password")}</div>
-    <h2 class="setlabel">PREFERENCES</h2><div class="setgroup">${row("notifications","Notifications",pushState==="on"?"On":"Off")}</div>
-    <h2 class="setlabel">APP</h2><div class="setgroup">${row("version","Version & updates",curBuild?"Build "+curBuild:"")}${LN?row("test","Test notification"):""}</div>
-    <button class="setout" id="out">Sign out</button><p style="text-align:center;font-size:13px;color:var(--mute);margin-top:18px">by Little Rocket</p>`;
-  const titles={password:"Change password",notifications:"Notifications",version:"Version & updates",test:"Test notification"};
-  let h=`<button class="setback" id="setback">‹ Settings</button><h1>${titles[settingsPage]||"Settings"}</h1>`;
-  if(settingsPage==="password")h+=`<p class="sub">Use at least 8 characters for your new password.</p>${pwf("pw0","Current password","current-password")}${pwf("pw1","New password","new-password")}${pwf("pw2","New password again","new-password")}<button class="pri" id="pwgo">Save new password</button>${pwMsg?`<p class="sub" id="pwmsg">${pwMsg}</p>`:""}`;
-  if(settingsPage==="notifications")h+=`<div class="setgroup"><label class="setrow" for="notiftoggle"><span>Notifications</span><span class="switch"><input type="checkbox" id="notiftoggle" ${pushState==="on"?"checked":""}><span class="slider"></span></span></label><div class="settimes ${pushState==="on"?"":"off"}"><div class="sub">If your clean day is not done, remind you at:</div><div class="chips">${chips(hoursOf(p))}</div></div></div><p class="sub" style="margin:8px 4px 0">Changes save automatically. You also get a 9:30 morning message on your clean day. No notifications from Friday candle lighting until Shabbat ends.</p>`;
-  if(settingsPage==="version")h+=`<p>${curBuild?"Installed: build "+curBuild:"Version info appears in the Android app."}</p><button id="chk">Check for updates</button><p class="sub" id="chkmsg">${chkMsg}</p>${updateCard()}<h2 class="setlabel">CONNECTION</h2><div class="card"><div class="sub">Start-up: ${Object.keys(TM).length?Object.entries(TM).map(([k,v])=>k+" "+v).join(", "):"no data yet"}</div><button id="net" ${netBusy?"disabled":""}>Connection check</button>${netLines?`<div class="sub" id="netout" style="user-select:text;-webkit-user-select:text;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;margin-top:8px">${netLines.join("\n")}</div>`:""}</div>`;
-  if(settingsPage==="test"&&LN)h+=`<p class="sub">Shows a notification made by this phone after 1 minute. Put the app in the background after tapping.</p><button class="pri" id="ltest">Test notification</button><p class="sub" id="ltmsg"></p>`;
+  const row=(page,label,value="")=>`<button class="setrow" data-set="${page}"><span>${label}</span><span class="setvalue">${value}<span class="chev">${rtl()?"‹":"›"}</span></span></button>`;
+  if(!settingsPage)return `<h1>${tx("Settings")}</h1><div class="setidentity"><b>${bidi(me)}</b>${un?`<span>@${un}</span>`:""}</div>
+    <h2 class="setlabel">${tx("ACCOUNT")}</h2><div class="setgroup">${row("password",tx("Change password"))}</div>
+    <h2 class="setlabel">${tx("PREFERENCES")}</h2><div class="setgroup">${row("notifications",tx("Notifications"),pushState==="on"?tx("On"):tx("Off"))}${row("language",tx("Language"),LANGS[lang].name)}</div>
+    <h2 class="setlabel">${tx("APP")}</h2><div class="setgroup">${row("version",tx("Version & updates"),curBuild?tx("Build {0}",curBuild):"")}${LN?row("test",tx("Test notification")):""}</div>
+    <button class="setout" id="out">${tx("Sign out")}</button><p style="text-align:center;font-size:13px;color:var(--mute);margin-top:18px">by Little Rocket</p>`;
+  const titles={password:tx("Change password"),notifications:tx("Notifications"),language:tx("Language"),version:tx("Version & updates"),test:tx("Test notification")};
+  let h=`<button class="setback" id="setback">${rtl()?"›":"‹"} ${tx("Settings")}</button><h1>${titles[settingsPage]||tx("Settings")}</h1>`;
+  if(settingsPage==="password")h+=`<p class="sub">${tx("Use at least 8 characters for your new password.")}</p>${pwf("pw0",tx("Current password"),"current-password")}${pwf("pw1",tx("New password"),"new-password")}${pwf("pw2",tx("New password again"),"new-password")}<button class="pri" id="pwgo">${tx("Save new password")}</button>${pwMsg?`<p class="sub" id="pwmsg">${pwMsg}</p>`:""}`;
+  if(settingsPage==="notifications")h+=`<div class="setgroup"><label class="setrow" for="notiftoggle"><span>${tx("Notifications")}</span><span class="switch"><input type="checkbox" id="notiftoggle" ${pushState==="on"?"checked":""}><span class="slider"></span></span></label><div class="settimes ${pushState==="on"?"":"off"}"><div class="sub">${tx("If your clean day is not done, remind you at:")}</div><div class="chips">${chips(hoursOf(p))}</div></div></div><p class="sub" style="margin:8px 4px 0">${tx("Changes save automatically. You also get a 9:30 morning message on your clean day. No notifications from Friday candle lighting until Shabbat ends.")}</p>`;
+  if(settingsPage==="version")h+=`<p>${curBuild?tx("Installed: build {0}",curBuild):tx("Version info appears in the Android app.")}</p><button id="chk">${tx("Check for updates")}</button><p class="sub" id="chkmsg">${chkMsg}</p>${updateCard()}<h2 class="setlabel">${tx("CONNECTION")}</h2><div class="card"><div class="sub" dir="ltr" style="text-align:start">${tx("Start-up")}: ${Object.keys(TM).length?Object.entries(TM).map(([k,v])=>k+" "+v).join(", "):tx("no data yet")}</div><button id="net" ${netBusy?"disabled":""}>${tx("Connection check")}</button>${netLines?`<div class="sub" id="netout" style="user-select:text;-webkit-user-select:text;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;margin-top:8px">${netLines.join("\n")}</div>`:""}</div>`;
+  if(settingsPage==="language"){
+    const cur=langPref()||"";
+    h+=`<div class="setgroup">`+Object.keys(LANGS).map(k=>`<button class="setrow" data-lang="${k}"><span>${LANGS[k].name}</span><span class="setvalue">${cur===k?"&#10003;":""}</span></button>`).join("")+`<button class="setrow" data-lang="auto"><span>${tx("Automatic (phone language)")}</span><span class="setvalue">${cur===""||cur==="auto"?"&#10003;":""}</span></button></div>`;
+  }
+  if(settingsPage==="test"&&LN)h+=`<p class="sub">${tx("Shows a notification made by this phone after 1 minute. Put the app in the background after tapping.")}</p><button class="pri" id="ltest">${tx("Test notification")}</button><p class="sub" id="ltmsg"></p>`;
   return h;
 }
 const allClaimed=()=>NAMES.every(n=>!!claims[slug(n)]);
@@ -344,18 +365,18 @@ function viewAuth(){
   const pool=NAMES.filter(n=>!claims[slug(n)]);
   if(!pool.includes(pickedName))pickedName="";
   let h=`<h1>Clean Rota</h1>`;
-  if(!allClaimed())h+=`<div class="row"><button class="${authMode==="signin"?"pri":""}" id="m1" style="flex:1">Sign in</button><button class="${authMode==="new"?"pri":""}" id="m2" style="flex:1">First time</button></div>`;
+  if(!allClaimed())h+=`<div class="row"><button class="${authMode==="signin"?"pri":""}" id="m1" style="flex:1">${tx("Sign in")}</button><button class="${authMode==="new"?"pri":""}" id="m2" style="flex:1">${tx("First time")}</button></div>`;
   h+=`<div class="card">`;
   if(authMode==="new"){
-    h+=`<input type="hidden" id="an" value="${pickedName}"><button class="picker" id="pick" type="button"><span>${pickedName||"Choose your name"}</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>`;
-    h+=`<input id="au" type="text" placeholder="Create a username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20">`;
-    h+=`${pwf("ap","Create a password (8+ characters)","new-password")}`;
-    h+=`${pwf("ap2","Repeat password","new-password")}`;
+    h+=`<input type="hidden" id="an" value="${pickedName}"><button class="picker" id="pick" type="button"><span>${pickedName||tx("Choose your name")}</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>`;
+    h+=`<input id="au" type="text" placeholder="${tx("Create a username")}" dir="auto" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20">`;
+    h+=`${pwf("ap",tx("Create a password (8+ characters)"),"new-password")}`;
+    h+=`${pwf("ap2",tx("Repeat password"),"new-password")}`;
   }else{
-    h+=`<input id="au" type="text" placeholder="Username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">`;
-    h+=`${pwf("ap","Password","current-password")}`;
+    h+=`<input id="au" type="text" dir="auto" placeholder="${tx("Username")}" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">`;
+    h+=`${pwf("ap",tx("Password"),"current-password")}`;
   }
-  h+=`<button class="pri" id="go">${authMode==="new"?"Create my login":"Sign in"}</button></div>`;
+  h+=`<button class="pri" id="go">${authMode==="new"?tx("Create my login"):tx("Sign in")}</button></div>`;
   return h;
 }
 function openPicker(){
@@ -364,7 +385,7 @@ function openPicker(){
   const o=document.createElement("div");o.id="sheet";
   const close=()=>o.remove();
   o.onclick=e=>{if(e.target===o)close()};
-  o.innerHTML=`<div class="panel"><div class="grab"></div><h2 style="margin:6px 0 10px;color:var(--ink)">Who are you?</h2>`+(pool.length?pool.map(n=>`<button class="nm ${n===pickedName?"on":""}" data-n="${n}"><span>${n}</span>${n===pickedName?"&#10003;":""}</button>`).join(""):`<div class="sub" style="padding:12px 4px">${authMode==="new"?"Every name already has a login. Use Sign in.":"Nobody has a login yet. Tap First time."}</div>`)+`<button class="nm" id="shx" style="justify-content:center;color:var(--mute)">Cancel</button></div>`;
+  o.innerHTML=`<div class="panel"><div class="grab"></div><h2 style="margin:6px 0 10px;color:var(--ink)">${tx("Who are you?")}</h2>`+(pool.length?pool.map(n=>`<button class="nm ${n===pickedName?"on":""}" data-n="${n}"><span>${n}</span>${n===pickedName?"&#10003;":""}</button>`).join(""):`<div class="sub" style="padding:12px 4px">${authMode==="new"?tx("Every name already has a login. Use Sign in."):tx("Nobody has a login yet. Tap First time.")}</div>`)+`<button class="nm" id="shx" style="justify-content:center;color:var(--mute)">${tx("Cancel")}</button></div>`;
   o.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{pickedName=b.dataset.n;close();render()});
   o.querySelector("#shx").onclick=close;
   document.body.appendChild(o);
@@ -383,29 +404,29 @@ async function doAuth(){
   const pw=g("ap");err="";
   if(authMode==="new"){
     const n=g("an"),u=g("au").trim();
-    if(!n){err="Choose your name.";render();return}
-    if(!userOk(u)){err="Username: 3 to 20 letters, numbers, dot, dash or underscore.";render();return}
-    if(NAMES.some(x=>slug(x)===slug(u)||x.toLowerCase()===u.toLowerCase())||userTaken(u)){err="That username is taken. Pick another.";render();return}
-    if(pw.length<8){err="Password must be at least 8 characters.";render();return}
-    if(pw!==g("ap2")){err="Passwords do not match.";render();return}
+    if(!n){err=tx("Choose your name.");render();return}
+    if(!userOk(u)){err=tx("Username: 3 to 20 letters, numbers, dot, dash or underscore.");render();return}
+    if(NAMES.some(x=>slug(x)===slug(u)||x.toLowerCase()===u.toLowerCase())||userTaken(u)){err=tx("That username is taken. Pick another.");render();return}
+    if(pw.length<8){err=tx("Password must be at least 8 characters.");render();return}
+    if(pw!==g("ap2")){err=tx("Passwords do not match.");render();return}
     busy=true;
     try{
       const cred=await createUserWithEmailAndPassword(auth,emailFor(n),pw);
       try{const wb=writeBatch(db);wb.set(doc(db,"claims",slug(n)),{name:n,uid:cred.user.uid,createdAt:Date.now()});wb.set(doc(db,"usernames",u.toLowerCase()),{slug:slug(n),name:n,uid:cred.user.uid,createdAt:Date.now()});wb.set(doc(db,"logins",slug(n)),{username:u.toLowerCase(),uid:cred.user.uid,createdAt:Date.now()});await wb.commit()}
-      catch(e){try{await deleteUser(cred.user)}catch(_){}err="That name or username was just taken. Pick another or sign in.";busy=false;render();return}
+      catch(e){try{await deleteUser(cred.user)}catch(_){}err=tx("That name or username was just taken. Pick another or sign in.");busy=false;render();return}
     }catch(e){
-      err=e.code==="auth/email-already-in-use"?"This name already has a login. Use Sign in.":"Could not create the login: "+(e.code||e.message);
+      err=e.code==="auth/email-already-in-use"?tx("This name already has a login. Use Sign in."):tx("Could not create the login: {0}",e.code||e.message);
     }
   }else{
     const n=nameForUser(g("au"));
-    if(!g("au").trim()){err="Enter your username.";render();return}
-    if(pw.length<1){err="Enter your password.";render();return}
+    if(!g("au").trim()){err=tx("Enter your username.");render();return}
+    if(pw.length<1){err=tx("Enter your password.");render();return}
     busy=true;
     try{
       if(!n)throw {code:"auth/user-not-found"};
       await signInWithEmailAndPassword(auth,emailFor(n),pw);
     }catch(e){
-      err=(e.code==="auth/invalid-credential"||e.code==="auth/wrong-password"||e.code==="auth/user-not-found")?"Wrong username or password.":"Could not sign in: "+(e.code||e.message);
+      err=(e.code==="auth/invalid-credential"||e.code==="auth/wrong-password"||e.code==="auth/user-not-found")?tx("Wrong username or password."):tx("Could not sign in: {0}",e.code||e.message);
     }
   }
   busy=false;render();
@@ -418,15 +439,26 @@ function fitHome(){
   if(h.scrollHeight>h.clientHeight+1){h.classList.add("t1");if(h.scrollHeight>h.clientHeight+1)h.classList.add("t2")}
 }
 window.addEventListener("resize",()=>fitHome());
+function saveLang(){try{if(me)setDoc(doc(db,"people",slug(me)),{lang},{merge:true}).catch(()=>{})}catch(_){}}
+function chooseLang(v){localStorage.setItem("lang",v);setLang();saveLang();render()}
+let pickLang="";
+function langScreen(el){
+  const sel=pickLang||detectLang();
+  el.innerHTML=`<div style="padding-top:8vh;text-align:center"><div style="font-size:44px">&#127760;</div><h1 style="margin:6px 0 4px">Choose your language</h1><h1 dir="rtl" style="margin:0 0 18px">בחרו שפה</h1><div class="setgroup">`+Object.keys(LANGS).map(k=>`<button class="setrow" data-pl="${k}" style="${k===sel?"background:var(--soft);":""}"><span>${LANGS[k].name}</span><span class="setvalue">${k===sel?"&#10003;":""}</span></button>`).join("")+`</div><button class="pri" id="plgo" style="margin-top:14px">Continue &nbsp;·&nbsp; המשך</button></div>`;
+  el.querySelectorAll("[data-pl]").forEach(b=>b.onclick=()=>{pickLang=b.dataset.pl;langScreen(el)});
+  el.querySelector("#plgo").onclick=()=>chooseLang(sel);
+}
+function fitHome0(){}
 function render(){
   if(dragging){dirty=true;return}
   const el=document.getElementById("app");
   document.documentElement.classList.remove("home");
+  if(!langPref()){document.getElementById("nav").hidden=true;langScreen(el);return}
   if(!authReady){el.innerHTML=SPLASH;return}
   if(hasInst()&&!localStorage.getItem(DEVKEY)){
     document.getElementById("nav").hidden=true;
-    const row=(t,d,k)=>`<div class="card"><div class="big" style="font-size:18px">${t}</div><div class="sub">${d}</div><div class="status ${devSt[k]==="ok"?"ok":devSt[k]==="no"?"bad":""}" style="font-size:15px;padding:0;margin:6px 0 0;text-align:left;background:none;min-height:0;border:0">${devSt[k]==="ok"?"Allowed":devSt[k]==="no"?"Not allowed yet":"Checking..."}</div></div>`;
-    el.innerHTML=`<h1 id="devst">Allow permissions</h1><div class="sub" style="margin-bottom:8px">Your phone will ask for each one. Tap Allow every time.</div>`+row("Notifications","The 9:30 message, reminders and swaps.","notif")+row("Run in background","So reminders arrive on time.","batt")+row("App updates","Lets Clean Rota install its own updates.","inst")+`<button class="pri" id="devgo" ${devBusy?"disabled":""}>${devSt.notif==="ok"&&devSt.batt==="ok"&&devSt.inst==="ok"?"Allowed, continue":"Allow"}</button><button id="devskip" style="margin-top:4px">Continue without allowing</button>`;
+    const row=(t,d,k)=>`<div class="card"><div class="big" style="font-size:18px">${t}</div><div class="sub">${d}</div><div class="status ${devSt[k]==="ok"?"ok":devSt[k]==="no"?"bad":""}" style="font-size:15px;padding:0;margin:6px 0 0;text-align:start;background:none;min-height:0;border:0">${devSt[k]==="ok"?tx("Allowed"):devSt[k]==="no"?tx("Not allowed yet"):tx("Checking...")}</div></div>`;
+    el.innerHTML=`<h1 id="devst">${tx("Allow permissions")}</h1><div class="sub" style="margin-bottom:8px">${tx("Your phone will ask for each one. Tap Allow every time.")}</div>`+row(tx("Notifications"),tx("The 9:30 message, reminders and swaps."),"notif")+row(tx("Run in background"),tx("So reminders arrive on time."),"batt")+row(tx("App updates"),tx("Lets Clean Rota install its own updates."),"inst")+`<button class="pri" id="devgo" ${devBusy?"disabled":""}>${devSt.notif==="ok"&&devSt.batt==="ok"&&devSt.inst==="ok"?tx("Allowed, continue"):tx("Allow")}</button><button id="devskip" style="margin-top:4px">${tx("Continue without allowing")}</button>`;
     el.querySelector("#devgo").onclick=()=>{if(devSt.notif==="ok"&&devSt.batt==="ok"&&devSt.inst==="ok"){localStorage.setItem(DEVKEY,"1");render()}else devRun()};
     el.querySelector("#devskip").onclick=()=>{localStorage.setItem(DEVKEY,"1");render()};
     if(!window.__devInit){window.__devInit=1;devRefresh()}
@@ -440,51 +472,51 @@ function render(){
     return}
   if(me&&usernamesLoaded&&!hasUsername(me)&&!sessionStorage.getItem("skipun")){
     document.getElementById("nav").hidden=true;
-    el.innerHTML=`<h1>Welcome, ${me}</h1><div class="card"><div class="big" style="font-size:20px">Choose your username</div><div class="sub">From now on you sign in with this username and your password. 3 to 20 letters or numbers.</div><input id="un" type="text" placeholder="Username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20"><button class="pri" id="ungo">Save username</button><button id="unskip" style="margin-top:8px;background:none;color:var(--mute)">Not now</button></div>`+(err?`<p id="err">${err}</p>`:"");
+    el.innerHTML=`<h1>${tx("Welcome, {0}",bidi(me))}</h1><div class="card"><div class="big" style="font-size:20px">${tx("Choose your username")}</div><div class="sub">${tx("From now on you sign in with this username and your password. 3 to 20 letters or numbers.")}</div><input id="un" type="text" dir="auto" placeholder="${tx("Username")}" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20"><button class="pri" id="ungo">${tx("Save username")}</button><button id="unskip" style="margin-top:8px;background:none;color:var(--mute)">${tx("Not now")}</button></div>`+(err?`<p id="err">${err}</p>`:"");
     el.querySelector("#unskip").onclick=()=>{sessionStorage.setItem("skipun","1");render()};
     el.querySelector("#ungo").onclick=async()=>{
       if(busy)return;const u=el.querySelector("#un").value.trim();err="";
-      if(!userOk(u)){err="Username: 3 to 20 letters, numbers, dot, dash or underscore.";render();return}
-      if(NAMES.some(x=>slug(x)===slug(u)||x.toLowerCase()===u.toLowerCase())||userTaken(u)){err="That username is taken. Pick another.";render();return}
+      if(!userOk(u)){err=tx("Username: 3 to 20 letters, numbers, dot, dash or underscore.");render();return}
+      if(NAMES.some(x=>slug(x)===slug(u)||x.toLowerCase()===u.toLowerCase())||userTaken(u)){err=tx("That username is taken. Pick another.");render();return}
       busy=true;
       try{const wb=writeBatch(db);wb.set(doc(db,"usernames",u.toLowerCase()),{slug:slug(me),name:me,uid:user.uid,createdAt:Date.now()});wb.set(doc(db,"logins",slug(me)),{username:u.toLowerCase(),uid:user.uid,createdAt:Date.now()});await wb.commit()}
-      catch(e){err=e.code==="permission-denied"?"Could not save that username (taken, or not allowed yet). Pick another or tap Not now.":"Could not save: "+(e.code||e.message)}
+      catch(e){err=e.code==="permission-denied"?tx("Could not save that username (taken, or not allowed yet). Pick another or tap Not now."):tx("Could not save: {0}",e.code||e.message)}
       busy=false;render();
     };
     return}
   if(me&&peopleLoaded&&!hoursOf(people[slug(me)]||{}).length){
     document.getElementById("nav").hidden=true;
-    el.innerHTML=`<h1>Welcome, ${me}</h1><div class="card"><div class="big" style="font-size:20px">When should we remind you?</div><div class="sub">If your clean day is not done yet, we send a reminder at each time you pick. Pick one or more.</div><div class="chips">${chips(selHours)}</div><button class="pri" id="hrgo" ${selHours.length?"":"disabled"}>Continue</button></div><div class="card sub">You also get a 9:30 morning message on your clean day. You can change this later in Settings.</div>`+(err?`<p id="err">${err}</p>`:"");
+    el.innerHTML=`<h1>${tx("Welcome, {0}",bidi(me))}</h1><div class="card"><div class="big" style="font-size:20px">${tx("When should we remind you?")}</div><div class="sub">${tx("If your clean day is not done yet, we send a reminder at each time you pick. Pick one or more.")}</div><div class="chips">${chips(selHours)}</div><button class="pri" id="hrgo" ${selHours.length?"":"disabled"}>${tx("Continue")}</button></div><div class="card sub">${tx("You also get a 9:30 morning message on your clean day. You can change this later in Settings.")}</div>`+(err?`<p id="err">${err}</p>`:"");
     el.querySelectorAll("[data-h]").forEach(b=>b.onclick=()=>{const x=Number(b.dataset.h);selHours=selHours.includes(x)?selHours.filter(v=>v!==x):[...selHours,x].sort();render()});
     el.querySelector("[data-hall]").onclick=()=>{selHours=selHours.length===HOURS.length?[]:[...HOURS];render()};
-    el.querySelector("#hrgo").onclick=()=>{if(!selHours.length)return;saveHours(selHours).then(()=>{tab="set";render()}).catch(e=>{err="Could not save: "+e.message;render()})};
+    el.querySelector("#hrgo").onclick=()=>{if(!selHours.length)return;saveHours(selHours).then(()=>{tab="set";render()}).catch(e=>{err=tx("Could not save: {0}",e.message);render()})};
     return}
   if(me&&peopleLoaded&&!hasInst()&&!localStorage.getItem("setup_"+slug(me))){
     document.getElementById("nav").hidden=true;
-    el.innerHTML=`<h1>Last step</h1><div class="card"><div class="big" style="font-size:18px">Notifications</div><div class="sub">Needed for the 9:30 message, reminders and swaps.</div><button class="${pushState==="on"?"":"pri"}" id="push">${pushState==="on"?"Notifications are on":"Turn on notifications"}</button></div><button class="pri" id="fin">Finish</button>`+(err?`<p id="err">${err}</p>`:"");
+    el.innerHTML=`<h1>${tx("Last step")}</h1><div class="card"><div class="big" style="font-size:18px">${tx("Notifications")}</div><div class="sub">${tx("Needed for the 9:30 message, reminders and swaps.")}</div><button class="${pushState==="on"?"":"pri"}" id="push">${pushState==="on"?tx("Notifications are on"):tx("Turn on notifications")}</button></div><button class="pri" id="fin">${tx("Finish")}</button>`+(err?`<p id="err">${err}</p>`:"");
     el.querySelector("#push").onclick=enablePush;
-    el.querySelector("#fin").onclick=async()=>{const r=await askBattery(false);if(r&&r.startsWith&&r.startsWith("err"))err="Could not open the phone's battery dialog. You can allow background running later in the phone's app settings.";localStorage.setItem("setup_"+slug(me),"1");tab="today";render()};
+    el.querySelector("#fin").onclick=async()=>{const r=await askBattery(false);if(r&&r.startsWith&&r.startsWith("err"))err=tx("Could not open the phone's battery dialog. You can allow background running later in the phone's app settings.");localStorage.setItem("setup_"+slug(me),"1");tab="today";render()};
     return}
   el.innerHTML=((tab==="set"&&settingsPage==="version")?"":updateCard())+(tab==="today"?viewToday():tab==="cal"?viewCal():tab==="swaps"?viewSwaps():viewSettings())+(err?`<p id="err">${err}</p>`:"");
   document.documentElement.classList.toggle("home",tab==="today");
   fitHome();
   const nav=document.getElementById("nav");nav.hidden=false;
   const n=swaps.filter(s=>s.status==="open"&&s.from!==me&&s.date>=todayStr()&&!isDone(s.date)).length;
-  nav.innerHTML=[["today","Home"],["cal","Calendar"],["swaps","Swaps"+(n?` (${n})`:"")],["set","Settings"]].map(([k,l])=>`<button class="${tab===k?"on":""}" data-tab="${k}" style="flex:1"><span class="ic">${ICON[k]}</span><span>${l}</span></button>`).join("");
+  nav.innerHTML=[["today",tx("Home")],["cal",tx("Calendar")],["swaps",tx("Swaps")+(n?` (${n})`:"")],["set",tx("Settings")]].map(([k,l])=>`<button class="${tab===k?"on":""}" data-tab="${k}" style="flex:1"><span class="ic">${ICON[k]}</span><span>${l}</span></button>`).join("");
   nav.querySelectorAll("button").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;settingsPage="";pwMsg="";err="";note="";render()});
   const q=s=>el.querySelector(s),t=todayStr();
   if(q("#slide")){
-    const tr=q("#slide"),th=q("#thumb");let sx=0,sy=0,max=0,t0=0;
-    const end=ok=>{dragging=false;if(ok){th.style.left=max+"px";tr.classList.add("full");markDone(t).then(()=>toast(t)).catch(e=>{err="Could not save: "+e.message;dirty=false;render()})}else{th.style.transition="left .2s";th.style.left="0px";setTimeout(()=>{th.style.transition="";if(dirty){dirty=false;render()}},220)}};
+    const SIDE=rtl()?"right":"left";const tr=q("#slide"),th=q("#thumb");if(rtl())th.style.left="auto";let sx=0,sy=0,max=0,t0=0;
+    const end=ok=>{dragging=false;if(ok){th.style[SIDE]=max+"px";tr.classList.add("full");markDone(t).then(()=>toast(t)).catch(e=>{err=tx("Could not save: {0}",e.message);dirty=false;render()})}else{th.style.transition=SIDE+" .2s";th.style[SIDE]="0px";setTimeout(()=>{th.style.transition="";if(dirty){dirty=false;render()}},220)}};
     th.addEventListener("pointerdown",e=>{dragging=true;sx=e.clientX;sy=e.clientY;t0=Date.now();max=tr.clientWidth-th.clientWidth-8;try{th.setPointerCapture(e.pointerId)}catch(_){}});
-    th.addEventListener("pointermove",e=>{if(!dragging)return;if(Math.abs(e.clientY-sy)>40){end(false);return}th.style.left=Math.max(0,Math.min(max,e.clientX-sx))+"px"});
-    th.addEventListener("pointerup",e=>{if(dragging)end(parseFloat(th.style.left||0)>=max*0.95&&Date.now()-t0>=400)});
+    th.addEventListener("pointermove",e=>{if(!dragging)return;if(Math.abs(e.clientY-sy)>40){end(false);return}const dx=rtl()?sx-e.clientX:e.clientX-sx;th.style[SIDE]=Math.max(0,Math.min(max,dx))+"px"});
+    th.addEventListener("pointerup",e=>{if(dragging)end(parseFloat(th.style[SIDE]||0)>=max*0.95&&Date.now()-t0>=400)});
     th.addEventListener("pointercancel",()=>{if(dragging)end(false)});
   }
   if(q("#undo"))q("#undo").onclick=()=>undo(t);
   if(q("#swap"))q("#swap").onclick=()=>{tab="swaps";render()};
   if(q("#swm"))q("#swm").oninput=e=>{swapMsg=e.target.value};
-  el.querySelectorAll("[data-ask]").forEach(b=>b.onclick=()=>{b.disabled=true;requestSwap(b.dataset.ask,swapMsg).then(()=>{swapMsg="";note="Requested. The others can see it and get a notification.";render()}).catch(e=>{err="Could not post: "+e.message;render()})});
+  el.querySelectorAll("[data-ask]").forEach(b=>b.onclick=()=>{b.disabled=true;requestSwap(b.dataset.ask,swapMsg).then(()=>{swapMsg="";note=tx("Requested. The others can see it and get a notification.");render()}).catch(e=>{err=tx("Could not post: {0}",e.message);render()})});
   if(q("#pm"))q("#pm").onclick=()=>{const [y,m]=viewMonth.split("-").map(Number);viewMonth=m===1?`${y-1}-12`:`${y}-${String(m-1).padStart(2,"0")}`;render()};
   if(q("#nm"))q("#nm").onclick=()=>{const [y,m]=viewMonth.split("-").map(Number);viewMonth=m===12?`${y+1}-01`:`${y}-${String(m+1).padStart(2,"0")}`;render()};
   el.querySelectorAll("[data-accept]").forEach(b=>b.onclick=()=>acceptSwap(swaps.find(s=>s.id===b.dataset.accept)));
@@ -500,23 +532,24 @@ function render(){
   if(q("#pwcancel"))q("#pwcancel").onclick=()=>{pwOpen=false;pwMsg="";render()};
   if(q("#pwgo"))q("#pwgo").onclick=async()=>{
     const v=id=>q("#"+id).value;const a0=v("pw0"),a1=v("pw1"),a2=v("pw2");
-    if(!a0){pwMsg="Enter your current password.";render();return}
-    if(a1.length<8){pwMsg="New password must be at least 8 characters.";render();return}
-    if(a1!==a2){pwMsg="The new passwords do not match.";render();return}
-    if(a1===a0){pwMsg="The new password is the same as the current one.";render();return}
-    pwMsg="Saving...";render();
+    if(!a0){pwMsg=tx("Enter your current password.");render();return}
+    if(a1.length<8){pwMsg=tx("New password must be at least 8 characters.");render();return}
+    if(a1!==a2){pwMsg=tx("The new passwords do not match.");render();return}
+    if(a1===a0){pwMsg=tx("The new password is the same as the current one.");render();return}
+    pwMsg=tx("Saving...");render();
     try{
       const u=auth.currentUser;
       await reauthenticateWithCredential(u,EmailAuthProvider.credential(u.email,a0));
       await updatePassword(u,a1);
-      pwOpen=false;pwMsg="Password changed. Use the new one next time you sign in."
+      pwOpen=false;pwMsg=tx("Password changed. Use the new one next time you sign in.")
     }catch(e){
-      pwMsg=(e.code==="auth/invalid-credential"||e.code==="auth/wrong-password")?"Current password is wrong.":e.code==="auth/too-many-requests"?"Too many tries. Wait a few minutes.":"Could not change it: "+(e.code||e.message);
+      pwMsg=(e.code==="auth/invalid-credential"||e.code==="auth/wrong-password")?tx("Current password is wrong."):e.code==="auth/too-many-requests"?tx("Too many tries. Wait a few minutes."):tx("Could not change it: {0}",e.code||e.message);
     }
     render();
   };
   if(q("#out"))q("#out").onclick=()=>signOut(auth);
-  const togg=arr=>{if(!arr.length){err="Keep at least one time.";render();return}err="";saveHours(arr)};
+  el.querySelectorAll("[data-lang]").forEach(b=>b.onclick=()=>{chooseLang(b.dataset.lang)});
+  const togg=arr=>{if(!arr.length){err=tx("Keep at least one time.");render();return}err="";saveHours(arr)};
   el.querySelectorAll(".chips [data-h]").forEach(b=>b.onclick=()=>{const cur=hoursOf(people[slug(me)]||{}),x=Number(b.dataset.h);togg(cur.includes(x)?cur.filter(v=>v!==x):[...cur,x].sort())});
   el.querySelectorAll(".chips [data-hall]").forEach(b=>b.onclick=()=>{const cur=hoursOf(people[slug(me)]||{});togg(cur.length===HOURS.length?[HOURS[2]]:HOURS)});
 }
@@ -527,13 +560,13 @@ document.addEventListener("click",async e=>{
     const m=document.getElementById("ltmsg"),L=window.Capacitor.Plugins.LocalNotifications;
     try{
       const pr=await L.requestPermissions();
-      if(pr.display!=="granted"){m.textContent="Notifications are blocked for this app in phone settings.";return}
+      if(pr.display!=="granted"){m.textContent=tx("Notifications are blocked for this app in phone settings.");return}
       try{await L.createChannel({id:"rota_test",name:"Clean Rota test",description:"Test notification",importance:5,visibility:1,vibration:true})}catch(_){}
       const at=new Date(Date.now()+60000);
-      await L.schedule({notifications:[{id:7001,smallIcon:"ic_stat_rota",iconColor:"#0d9488",title:"Clean Rota",body:"Test: notification shown by this phone itself.",channelId:"rota_test",schedule:{at,allowWhileIdle:true}}]});
+      await L.schedule({notifications:[{id:7001,smallIcon:"ic_stat_rota",iconColor:"#0d9488",title:"Clean Rota",body:tx("Test: notification shown by this phone itself."),channelId:"rota_test",schedule:{at,allowWhileIdle:true}}]});
       const t=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Jerusalem",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}).format(at);
-      m.textContent="Scheduled for "+t+". Press Home now and wait.";
-    }catch(x){m.textContent="Could not schedule: "+(x&&x.message||x)}
+      m.textContent=tx("Scheduled for {0}. Press Home now and wait.",t);
+    }catch(x){m.textContent=tx("Could not schedule: {0}",x&&x.message||x)}
     return;
   }
 });
@@ -552,7 +585,7 @@ let sessUid=null;
 function clearSession(){unsubs.forEach(f=>f());unsubs=[];sessUid=null;user=null;me="";authReady=true;days={};swaps=[];people={};peopleLoaded=false}
 function startSession(u){
   unsubs.forEach(f=>f());unsubs=[];tab="today";user=u;me=nameFromEmail(u.email);sessUid=u.uid;authReady=true;days={};swaps=[];people={};peopleLoaded=false;
-  render();
+  render();saveLang();
   if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()){hookFg();if(pushState!=="on"&&localStorage.getItem("pushOn")!=="0")setTimeout(enablePush,1500)}
   // A new sign-up creates its name claim a moment after the login. Listeners started before the claim
   // exists are refused and stay dead, so retry until they work.
