@@ -1,7 +1,7 @@
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,deleteUser,updatePassword,reauthenticateWithCredential,EmailAuthProvider} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {NAMES,slug,dayNum,fromNum,dowOf,baseAssignee,kind} from "./rota.js?v=9";
-import {initializeFirestore,persistentLocalCache,collection,doc,onSnapshot,setDoc,addDoc,writeBatch,arrayUnion,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {initializeFirestore,persistentLocalCache,collection,doc,getDoc,onSnapshot,setDoc,addDoc,writeBatch,arrayUnion,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const cfg={apiKey:"AIzaSyDrCjDE0P4Q0jsYTr91vk9B1sjpMX9iyJ4",authDomain:"clean-rota-adira.firebaseapp.com",projectId:"clean-rota-adira",storageBucket:"clean-rota-adira.firebasestorage.app",messagingSenderId:"41349612599",appId:"1:41349612599:web:f850466111ce0463a2abb2"};
 const app=initializeApp(cfg),auth=getAuth(app),db=initializeFirestore(app,{localCache:persistentLocalCache()});
@@ -99,11 +99,15 @@ async function checkUpdate(manual){
   if(manual){chkMsg="Checking...";render()}
   try{
     curBuild=(await B.version()).code;
-    const r=await fetch("https://api.github.com/repos/assettales/housemates-rota/releases/tags/latest",{cache:"no-store"});
-    if(!r.ok)throw new Error("server answered "+r.status);
-    const m=/build=(\d+)/.exec((await r.json()).body||"");
-    if(!m)throw new Error("no version info");
-    const n=Number(m[1]);
+    let n=0;
+    try{const sd=await getDoc(doc(db,"state","notified"));n=Number((sd.data()||{}).apkBuild)||0}catch(_){}
+    if(!n){
+      const r=await fetch("https://api.github.com/repos/assettales/housemates-rota/releases/tags/latest",{cache:"no-store"});
+      if(!r.ok)throw new Error("server answered "+r.status);
+      const m=/build=(\d+)/.exec((await r.json()).body||"");
+      if(!m)throw new Error("no version info");
+      n=Number(m[1]);
+    }
     if(n>curBuild){updateAvail=true;chkMsg="Update available: build "+n+" (you have build "+curBuild+"). Tap Update the app at the top."}
     else chkMsg="You have the latest version (build "+curBuild+").";
     render();
@@ -204,7 +208,7 @@ function viewToday(){
   h+=`<h2>Coming up</h2>`;
   for(let i=1;i<=7;i++){
     const s=fromNum(dayNum(t)+i),kk=kind(s),w=assignee(s),f=days[s]&&days[s].swappedFrom;
-    h+=`<div class="card row ${kk==="single"&&w===me?"me":""}"><div>${fmt(s)}</div><b>${kk==="single"?(w===me?"You":full(w)):kk==="everyone"?"Everyone":"Motzaei Shabbat"}</b>${kk==="single"&&f&&f!==w?`<div class="sub" style="width:100%">&#8644; swapped from ${f===me?"you":full(f)}</div>`:""}</div>`;
+    h+=`<div class="card row ${kk==="single"&&w===me?"me":""}"><div>${fmt(s)}</div><b>${kk==="single"?(w===me?"You":w):kk==="everyone"?"Everyone":"Shabbat"}</b>${kk==="single"&&f&&f!==w?`<div class="sub" style="width:100%">&#8644; swapped from ${f===me?"you":full(f)}</div>`:""}</div>`;
   }
   return h;
 }
@@ -219,16 +223,12 @@ function viewCal(){
     const s=`${viewMonth}-${String(d).padStart(2,"0")}`,k=kind(s),past=s<t,done=isDone(s);
     const sw=days[s]&&days[s].swappedFrom&&days[s].swappedFrom!==assignee(s)?"&#8644;":"";
     const by=done&&k==="single"&&days[s].doneBy&&days[s].doneBy!==assignee(s)?"<br>by "+full(days[s].doneBy).split(" ")[0]:"";
-    const label=sw+(k==="single"?(assignee(s)===me?"You":assignee(s).startsWith("Ari")?assignee(s):assignee(s).split(" ")[0]):k==="everyone"?"All":"Rest");
-    const cls=["cell",s===t?"today":"",done?"done":"",(past&&!done&&k!=="shabbat")?"miss":"",k==="shabbat"?"off":"",(k==="single"&&assignee(s)===me)?"mine":""].join(" ");
-    h+=`<div class="cell ${cls}"><b>${d}</b>${label}${done?"<br>done"+by:""}</div>`;
+    const label=sw+(k==="single"?(assignee(s)===me?"You":`<span class="shab">${assignee(s).startsWith("Ari")?assignee(s):assignee(s).split(" ")[0]}</span>`):k==="everyone"?"All":"<span class=\"shab\">Shabbat</span>");
+    const cls=["cell",s===t?"today":"",done?"done":"",k==="shabbat"?"off":"",(k==="single"&&assignee(s)===me)?"mine":""].join(" ");
+    h+=`<div class="cell ${cls}"><b>${d}</b>${label}${done?"<br>done":""}</div>`;
   }
   h+=`</div>`;
-  const mine=[];for(let i=0;i<=60&&mine.length<4;i++){const s2=fromNum(dayNum(t)+i);if(kind(s2)==="single"&&assignee(s2)===me&&!isDone(s2))mine.push(s2)}
-  h+=`<div class="card"><div class="big" style="font-size:18px">Your next clean days</div>`+(mine.length?mine.map(x=>`<div class="dayrow row"><span>${fmt(x)}</span><b>${x===t?"Today":(dayNum(x)-dayNum(t))+" days"}</b></div>`).join(""):`<div class="sub">Nothing coming up in the next 2 months.</div>`)+`</div>`;
-  const nx=fromNum(dayNum(t)+1),kn=kind(nx);
-  h+=`<div class="card"><div class="sub">Tomorrow, ${fmt(nx)}</div><div class="big" style="font-size:18px">${kn==="single"?(assignee(nx)===me?"You":full(assignee(nx))):kn==="everyone"?"Everyone cleans":"Shabbat. Everyone cleans after it ends"}</div></div>`;
-  h+=`<div class="card"><div class="sub"><span class="pill ok">Green</span> done &nbsp; <span class="pill bad">Red</span> missed &nbsp; &#8644; swapped<br>Friday: everyone cleans. Motzaei Shabbat: everyone cleans.</div></div>`;
+  h+=`<div class="card"><div class="sub"><span class="pill ok">Green</span> done &nbsp; &#8644; swapped<br>Friday: everyone cleans. Motzaei Shabbat: everyone cleans.</div></div>`;
   return h;
 }
 function viewSwaps(){
