@@ -114,12 +114,22 @@ public class BatteryPlugin extends Plugin {
                     dir.mkdirs();
                     File out = new File(dir, "CleanRota.apk");
                     if (out.exists()) out.delete();
-                    HttpURLConnection c;
-                    try {
-                        c = openFollow(url, null);
-                    } catch (SSLException se) {
-                        c = openFollow(url, extraFactory());
+                    HttpURLConnection c = null;
+                    Exception lastErr = null;
+                    for (int attempt = 0; attempt < 3 && c == null; attempt++) {
+                        try {
+                            c = openFollow(url, null);
+                        } catch (Exception e1) {
+                            lastErr = e1;
+                            try {
+                                c = openFollow(url, extraFactory());
+                            } catch (Exception e2) {
+                                lastErr = e2;
+                                try { Thread.sleep(1500); } catch (InterruptedException ie) { }
+                            }
+                        }
                     }
+                    if (c == null) throw lastErr;
                     int total = c.getContentLength();
                     InputStream in = c.getInputStream();
                     FileOutputStream fo = new FileOutputStream(out);

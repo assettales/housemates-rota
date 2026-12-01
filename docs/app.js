@@ -116,9 +116,11 @@ async function doUpdate(){
       if(!updHooked){updHooked=true;B.addListener("progress",e=>{updPct=e.pct;render()})}
       updState="dl";updPct=0;updSlow=false;updMsg="Starting download...";render();
       setTimeout(()=>{if(updState==="dl"&&updPct===0){updSlow=true;updMsg="Still starting. This can take a moment on a slow connection.";render()}},20000);
-      let dlOk=true;
-      try{await B.download({url:APK_URL})}catch(_){dlOk=false}
-      if(!dlOk){updState="err";updSlow=false;updMsg="The download did not finish. Check your connection and tap Retry.";render();return}
+      let dlOk=false,why="";
+      for(let i=0;i<3&&!dlOk;i++){
+        try{await B.download({url:APK_URL});dlOk=true}catch(e){why=(e&&e.message)||String(e);if(i<2)await new Promise(r=>setTimeout(r,1500))}
+      }
+      if(!dlOk){updState="err";updSlow=false;updMsg="The download did not finish. Check your connection and tap Retry."+(why?" ("+why.slice(0,80)+")":"");render();return}
       updMsg="Download finished. Opening the installer...";render();
     }
     const r=await B.install();
@@ -134,9 +136,12 @@ async function checkUpdate(manual){
   try{
     curBuild=(await B.version()).code;
     let n=0;
-    try{const sd=await getDoc(doc(db,"state","notified"));n=Number((sd.data()||{}).apkBuild)||0}catch(_){}
+    for(let i=0;i<4&&!n;i++){
+      try{const sd=await getDoc(doc(db,"state","notified"));n=Number((sd.data()||{}).apkBuild)||0}catch(_){}
+      if(!n&&i<3)await new Promise(r=>setTimeout(r,1500));
+    }
     if(!n){
-      const r=await fetch("https://api.github.com/repos/littlerocketapps/housemates-rota/releases/tags/latest",{cache:"no-store"});
+      let r;try{r=await fetch("https://api.github.com/repos/littlerocketapps/housemates-rota/releases/tags/latest",{cache:"no-store"})}catch(_){throw new Error("no connection to the update server. Tap Check for updates again")}
       if(!r.ok)throw new Error("server answered "+r.status);
       const m=/build=(\d+)/.exec((await r.json()).body||"");
       if(!m)throw new Error("no version info");
@@ -167,7 +172,7 @@ function hookFg(){
   try{const P=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.PushNotifications;
     if(P&&!window.__fgHooked){window.__fgHooked=1;P.addListener("pushNotificationReceived",n=>showBanner(n&&n.title,n&&n.body));
       P.addListener("pushNotificationActionPerformed",a=>{const n=(a&&a.notification)||{};const t=String(n.title||(n.data&&n.data.title)||"");
-        if(/update available/i.test(t)){tab="settings";settingsPage="version";render();window.scrollTo(0,0);checkUpdate(true)}})}}catch(_){}
+        if(/update available/i.test(t)){tab="set";settingsPage="version";render();window.scrollTo(0,0);checkUpdate(true)}})}}catch(_){}
 }
 function showBanner(title,body){
   try{
@@ -329,7 +334,7 @@ function viewSettings(){
   let h=`<button class="setback" id="setback">‹ Settings</button><h1>${titles[settingsPage]||"Settings"}</h1>`;
   if(settingsPage==="password")h+=`<p class="sub">Use at least 8 characters for your new password.</p>${pwf("pw0","Current password","current-password")}${pwf("pw1","New password","new-password")}${pwf("pw2","New password again","new-password")}<button class="pri" id="pwgo">Save new password</button>${pwMsg?`<p class="sub" id="pwmsg">${pwMsg}</p>`:""}`;
   if(settingsPage==="notifications")h+=`<div class="setgroup"><label class="setrow" for="notiftoggle"><span>Notifications</span><span class="switch"><input type="checkbox" id="notiftoggle" ${pushState==="on"?"checked":""}><span class="slider"></span></span></label><div class="settimes ${pushState==="on"?"":"off"}"><div class="sub">If your clean day is not done, remind you at:</div><div class="chips">${chips(hoursOf(p))}</div></div></div><p class="sub" style="margin:8px 4px 0">Changes save automatically. You also get a 9:30 morning message on your clean day. No notifications from Friday candle lighting until Shabbat ends.</p>`;
-  if(settingsPage==="version")h+=`<p>${curBuild?"Installed: build "+curBuild:"Version info appears in the Android app."}</p><button id="chk">Check for updates</button><p class="sub" id="chkmsg">${chkMsg}</p><h2 class="setlabel">CONNECTION</h2><div class="card"><div class="sub">Start-up: ${Object.keys(TM).length?Object.entries(TM).map(([k,v])=>k+" "+v).join(", "):"no data yet"}</div><button id="net" ${netBusy?"disabled":""}>Connection check</button>${netLines?`<div class="sub" id="netout" style="user-select:text;-webkit-user-select:text;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;margin-top:8px">${netLines.join("\n")}</div>`:""}</div>`;
+  if(settingsPage==="version")h+=`<p>${curBuild?"Installed: build "+curBuild:"Version info appears in the Android app."}</p><button id="chk">Check for updates</button><p class="sub" id="chkmsg">${chkMsg}</p>${updateCard()}<h2 class="setlabel">CONNECTION</h2><div class="card"><div class="sub">Start-up: ${Object.keys(TM).length?Object.entries(TM).map(([k,v])=>k+" "+v).join(", "):"no data yet"}</div><button id="net" ${netBusy?"disabled":""}>Connection check</button>${netLines?`<div class="sub" id="netout" style="user-select:text;-webkit-user-select:text;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;margin-top:8px">${netLines.join("\n")}</div>`:""}</div>`;
   if(settingsPage==="test"&&LN)h+=`<p class="sub">Shows a notification made by this phone after 1 minute. Put the app in the background after tapping.</p><button class="pri" id="ltest">Test notification</button><p class="sub" id="ltmsg"></p>`;
   return h;
 }
@@ -406,7 +411,7 @@ async function doAuth(){
   busy=false;render();
 }
 const svg=p=>`<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
-const ICON={today:svg('<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>'),cal:svg('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>'),swaps:svg('<path d="M4 8h14l-3-3M20 16H6l3 3"/>'),set:svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>')};
+const ICON={today:`<svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M12 2.6 2.3 11.2c-.6.5-.2 1.5.6 1.5H4.4V20c0 .9.7 1.6 1.6 1.6h3.4v-6h5.2v6H18c.9 0 1.6-.7 1.6-1.6v-7.3h1.5c.8 0 1.2-1 .6-1.5z"/></svg>`,cal:svg('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>'),swaps:svg('<path d="M4 8h14l-3-3M20 16H6l3 3"/>'),set:svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>')};
 function render(){
   if(dragging){dirty=true;return}
   const el=document.getElementById("app");
@@ -454,7 +459,7 @@ function render(){
     el.querySelector("#push").onclick=enablePush;
     el.querySelector("#fin").onclick=async()=>{const r=await askBattery(false);if(r&&r.startsWith&&r.startsWith("err"))err="Could not open the phone's battery dialog. You can allow background running later in the phone's app settings.";localStorage.setItem("setup_"+slug(me),"1");tab="today";render()};
     return}
-  el.innerHTML=updateCard()+(tab==="today"?viewToday():tab==="cal"?viewCal():tab==="swaps"?viewSwaps():viewSettings())+(err?`<p id="err">${err}</p>`:"");
+  el.innerHTML=((tab==="set"&&settingsPage==="version")?"":updateCard())+(tab==="today"?viewToday():tab==="cal"?viewCal():tab==="swaps"?viewSwaps():viewSettings())+(err?`<p id="err">${err}</p>`:"");
   document.documentElement.classList.toggle("home",tab==="today");
   const nav=document.getElementById("nav");nav.hidden=false;
   const n=swaps.filter(s=>s.status==="open"&&s.from!==me&&s.date>=todayStr()&&!isDone(s.date)).length;
