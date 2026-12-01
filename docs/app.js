@@ -63,7 +63,7 @@ function toast(s){
   d.style.cssText="position:fixed;left:14px;right:14px;bottom:92px;z-index:50;background:#0f766e;color:#fff;border-radius:16px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.2)";
   d.innerHTML='<span>'+tx("Marked done.")+'</span><button style="width:auto;margin:0;min-height:40px;padding:6px 16px;background:#fff;color:#0f766e;border:0">'+tx("Undo")+'</button>';
   d.querySelector("button").onclick=()=>{d.remove();undo(s)};
-  document.body.appendChild(d);setTimeout(()=>d.remove(),10000);
+  document.body.appendChild(d);setTimeout(()=>{d.style.transition="opacity .25s";d.style.opacity="0"},2750);setTimeout(()=>d.remove(),3000);
 }
 async function markDone(s){
   if(!me){err=tx("Sign in first.");render();return}
