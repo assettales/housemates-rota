@@ -101,7 +101,7 @@ const VAPID="BFYb2nIGmmf4EDvIcDRpFN-TV0Rg8vh3J7APfOxruRKVZlKL1vNICJH6Ylq4jUkNrfw
 let pushState=localStorage.getItem("pushOn")==="1"?"on":"off";
 const b64=u=>{const p="=".repeat((4-u.length%4)%4),r=(u+p).replace(/-/g,"+").replace(/_/g,"/"),x=atob(r);return Uint8Array.from([...x].map(c=>c.charCodeAt(0)))};
 async function saveDevice(field,val){if(localStorage.getItem("pushOn")==="0")return;await setDoc(doc(db,"people",slug(me)),{[field]:arrayUnion(val)},{merge:true})}
-const APK_URL="https://github.com/littlerocketapps/housemates-rota/releases/download/latest/CleanRota.apk";
+const APK_BASE="https://github.com/littlerocketapps/housemates-rota/releases/download/";let APK_URL=APK_BASE+"latest/CleanRota.apk";
 const T0=performance.now(),TM={};const tmark=(k,extra)=>{if(TM[k]===undefined)TM[k]=(((performance.now()-T0)/1000).toFixed(1))+" s"+(extra||"")};
 let settingsPage="",pwOpen=false,pwMsg="";let updateAvail=false,updState="idle",updPct=0,updHooked=false,updMsg="",updSlow=false,curBuild=0,chkMsg="",updNotes="";
 const nat=()=>window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Battery;
@@ -144,7 +144,7 @@ async function checkUpdate(manual){
     curBuild=(await B.version()).code;
     let n=0;
     for(let i=0;i<4&&!n;i++){
-      try{const sd=await getDoc(doc(db,"state","notified"));const dd=sd.data()||{};n=Number(dd.apkBuild)||0;updNotes=(lang==="he"&&dd.apkNotesHe)||dd.apkNotes||""}catch(_){}
+      try{const sd=await getDoc(doc(db,"state","notified"));const dd=sd.data()||{};n=Number(dd.apkBuild)||0;updNotes=(lang==="he"&&dd.apkNotesHe)||dd.apkNotes||"";APK_URL=APK_BASE+"latest/CleanRota.apk";try{const pd=(await getDoc(doc(db,"people",slug(me)))).data()||{};const tb=Number(dd.testBuild)||0;if(pd.beta===true&&tb>n){n=tb;APK_URL=APK_BASE+"test/CleanRota.apk";updNotes=(lang==="he"&&dd.testNotesHe)||dd.testNotes||updNotes}}catch(_){}}catch(_){}
       if(!n&&i<3)await new Promise(r=>setTimeout(r,1500));
     }
     if(!n){
