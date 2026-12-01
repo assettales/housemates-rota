@@ -278,7 +278,7 @@ function viewAuth(){
   h+=`<div class="card">`;
   if(authMode==="new"){
     h+=`<input type="hidden" id="an" value="${pickedName}"><button class="picker" id="pick" type="button"><span>${pickedName||"Choose your name"}</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>`;
-    h+=`<input id="au" type="text" placeholder="Create a username (3-20 letters or numbers)" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20">`;
+    h+=`<input id="au" type="text" placeholder="Create a username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20">`;
     h+=`<input id="ap" type="password" placeholder="Create a password (8+ characters)" autocomplete="new-password">`;
     h+=`<input id="ap2" type="password" placeholder="Repeat password" autocomplete="new-password">`;
   }else{
