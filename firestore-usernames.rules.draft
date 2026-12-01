@@ -1,0 +1,25 @@
+// DRAFT, NOT APPLIED. Add inside "match /databases/{database}/documents { ... }".
+// Does not touch any existing rule.
+function isSelf(s) {
+  return request.auth != null && request.auth.token.email == s + '@cleanrota.app';
+}
+match /usernames/{u} {
+  allow read: if true;
+  allow create: if request.auth != null
+    && u.matches('^[a-z0-9._-]{3,20}$')
+    && request.resource.data.keys().hasOnly(['slug','name','uid','createdAt'])
+    && request.resource.data.uid == request.auth.uid
+    && isSelf(request.resource.data.slug)
+    && (!(u in ['avrumim','shloimes','sonnyf','aris','mordechaib','mendys','moshev','ariv','menachemk']) || u == request.resource.data.slug)
+    && getAfter(/databases/$(database)/documents/logins/$(request.resource.data.slug)).data.username == u;
+  allow update, delete: if false;
+}
+match /logins/{s} {
+  allow read: if false;
+  allow create: if isSelf(s)
+    && request.resource.data.keys().hasOnly(['username','uid','createdAt'])
+    && request.resource.data.uid == request.auth.uid
+    && existsAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username))
+    && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.slug == s;
+  allow update, delete: if false;
+}

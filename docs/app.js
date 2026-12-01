@@ -13,7 +13,7 @@ const todayStr=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jerusalem"}).
 const fmt=s=>{const d=dowOf(s),[y,m,dd]=s.split("-").map(Number);return `${DOW[d]} ${MONTHS[m-1].slice(0,3)} ${dd}`};
 
 const SPLASH=`<div class="splash"><img src="icon.svg?v=7" width="88" height="88" alt=""><div class="sk w60"></div><div class="sk"></div><div class="sk"></div></div>`;
-let selHours=[],asking={},dragging=false,dirty=false,swapPick="",swapMsg="",note="",peopleLoaded=false,claims={},days={},swaps=[],people={},me="",user=null,authReady=false,tab="today",viewMonth=null,err="",authMode="signin",busy=false,pickedName="";
+let selHours=[],asking={},dragging=false,dirty=false,swapPick="",swapMsg="",note="",peopleLoaded=false,claims={},days={},swaps=[],people={},me="",user=null,authReady=false,tab="today",viewMonth=null,err="",authMode="signin",busy=false,pickedName="",usernames={},usernamesLoaded=false;
 const emailFor=n=>slug(n)+"@cleanrota.app";
 const nameFromEmail=e=>NAMES.find(n=>slug(n)===(e||"").split("@")[0])||"";
 
@@ -261,18 +261,28 @@ function viewSettings(){
   h+=`<div class="card sub">Morning reminder is at 9:30 for the person on duty. No notifications from Friday candle lighting until Shabbat ends.</div>`;
   return h;
 }
+const allClaimed=()=>NAMES.every(n=>!!claims[slug(n)]);
 function viewAuth(){
-  const pool=NAMES.filter(n=>authMode==="new"?!claims[slug(n)]:!!claims[slug(n)]);
+  if(allClaimed())authMode="signin";
+  const pool=NAMES.filter(n=>!claims[slug(n)]);
   if(!pool.includes(pickedName))pickedName="";
-  let h=`<h1>Clean Rota</h1><div class="row"><button class="${authMode==="signin"?"pri":""}" id="m1" style="flex:1">Sign in</button><button class="${authMode==="new"?"pri":""}" id="m2" style="flex:1">First time</button></div><div class="card">`;
-  h+=`<input type="hidden" id="an" value="${pickedName}"><button class="picker" id="pick" type="button"><span>${pickedName||"Choose your name"}</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>`;
-  h+=`<input id="ap" type="password" placeholder="${authMode==="new"?"Create a password (8+ characters)":"Password"}" autocomplete="${authMode==="new"?"new-password":"current-password"}">`;
-  if(authMode==="new")h+=`<input id="ap2" type="password" placeholder="Repeat password" autocomplete="new-password">`;
+  let h=`<h1>Clean Rota</h1>`;
+  if(!allClaimed())h+=`<div class="row"><button class="${authMode==="signin"?"pri":""}" id="m1" style="flex:1">Sign in</button><button class="${authMode==="new"?"pri":""}" id="m2" style="flex:1">First time</button></div>`;
+  h+=`<div class="card">`;
+  if(authMode==="new"){
+    h+=`<input type="hidden" id="an" value="${pickedName}"><button class="picker" id="pick" type="button"><span>${pickedName||"Choose your name"}</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>`;
+    h+=`<input id="au" type="text" placeholder="Create a username (3-20 letters or numbers)" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20">`;
+    h+=`<input id="ap" type="password" placeholder="Create a password (8+ characters)" autocomplete="new-password">`;
+    h+=`<input id="ap2" type="password" placeholder="Repeat password" autocomplete="new-password">`;
+  }else{
+    h+=`<input id="au" type="text" placeholder="Username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">`;
+    h+=`<input id="ap" type="password" placeholder="Password" autocomplete="current-password">`;
+  }
   h+=`<button class="pri" id="go">${authMode==="new"?"Create my login":"Sign in"}</button></div>`;
   return h;
 }
 function openPicker(){
-  const pool=NAMES.filter(n=>authMode==="new"?!claims[slug(n)]:!!claims[slug(n)]);
+  const pool=NAMES.filter(n=>!claims[slug(n)]);
   const old=document.getElementById("sheet");if(old)old.remove();
   const o=document.createElement("div");o.id="sheet";
   const close=()=>o.remove();
@@ -282,21 +292,44 @@ function openPicker(){
   o.querySelector("#shx").onclick=close;
   document.body.appendChild(o);
 }
+const userOk=v=>/^[a-z0-9._-]{3,20}$/i.test(v);
+const hasUsername=n=>Object.keys(usernames).some(k=>usernames[k].slug===slug(n));
+const userTaken=u=>!!usernames[u.toLowerCase()];
+const nameForUser=v=>{
+  const x=(v||"").trim().toLowerCase();if(!x)return "";
+  const e=usernames[x];
+  if(e)return NAMES.find(n=>slug(n)===e.slug)||"";
+  return NAMES.find(n=>claims[slug(n)]&&!hasUsername(n)&&(slug(n)===slug(x)||n.toLowerCase()===x))||"";
+};
 async function doAuth(){
-  const g=id=>document.getElementById(id).value;
-  const n=g("an"),pw=g("ap");err="";
-  if(!n){err="Choose your name.";render();return}
-  if(pw.length<8){err="Password must be at least 8 characters.";render();return}
-  busy=true;
-  try{
-    if(authMode==="new"){
-      if(pw!==g("ap2")){err="Passwords do not match.";busy=false;render();return}
+  const g=id=>{const e=document.getElementById(id);return e?e.value:""};
+  const pw=g("ap");err="";
+  if(authMode==="new"){
+    const n=g("an"),u=g("au").trim();
+    if(!n){err="Choose your name.";render();return}
+    if(!userOk(u)){err="Username: 3 to 20 letters, numbers, dot, dash or underscore.";render();return}
+    if(NAMES.some(x=>slug(x)===slug(u)||x.toLowerCase()===u.toLowerCase())||userTaken(u)){err="That username is taken. Pick another.";render();return}
+    if(pw.length<8){err="Password must be at least 8 characters.";render();return}
+    if(pw!==g("ap2")){err="Passwords do not match.";render();return}
+    busy=true;
+    try{
       const cred=await createUserWithEmailAndPassword(auth,emailFor(n),pw);
-      try{await setDoc(doc(db,"claims",slug(n)),{name:n,uid:cred.user.uid,createdAt:Date.now()})}
-      catch(e){try{await deleteUser(cred.user)}catch(_){}err="That name was just taken. Pick another or sign in.";busy=false;render();return}
-    }else await signInWithEmailAndPassword(auth,emailFor(n),pw);
-  }catch(e){
-    err=e.code==="auth/email-already-in-use"?"This name already has a login. Use Sign in.":(e.code==="auth/invalid-credential"||e.code==="auth/wrong-password"||e.code==="auth/user-not-found")?"Wrong name or password.":"Could not sign in: "+(e.code||e.message);
+      try{const wb=writeBatch(db);wb.set(doc(db,"claims",slug(n)),{name:n,uid:cred.user.uid,createdAt:Date.now()});wb.set(doc(db,"usernames",u.toLowerCase()),{slug:slug(n),name:n,uid:cred.user.uid,createdAt:Date.now()});wb.set(doc(db,"logins",slug(n)),{username:u.toLowerCase(),uid:cred.user.uid,createdAt:Date.now()});await wb.commit()}
+      catch(e){try{await deleteUser(cred.user)}catch(_){}err="That name or username was just taken. Pick another or sign in.";busy=false;render();return}
+    }catch(e){
+      err=e.code==="auth/email-already-in-use"?"This name already has a login. Use Sign in.":"Could not create the login: "+(e.code||e.message);
+    }
+  }else{
+    const n=nameForUser(g("au"));
+    if(!g("au").trim()){err="Enter your username.";render();return}
+    if(pw.length<1){err="Enter your password.";render();return}
+    busy=true;
+    try{
+      if(!n)throw {code:"auth/user-not-found"};
+      await signInWithEmailAndPassword(auth,emailFor(n),pw);
+    }catch(e){
+      err=(e.code==="auth/invalid-credential"||e.code==="auth/wrong-password"||e.code==="auth/user-not-found")?"Wrong username or password.":"Could not sign in: "+(e.code||e.message);
+    }
   }
   busy=false;render();
 }
@@ -309,10 +342,23 @@ function render(){
   if(!user){
     document.getElementById("nav").hidden=true;
     el.innerHTML=viewAuth()+(err?`<p id="err">${err}</p>`:"");
-    el.querySelector("#m1").onclick=()=>{authMode="signin";err="";render()};
-    el.querySelector("#m2").onclick=()=>{authMode="new";err="";render()};
+    const m1=el.querySelector("#m1"),m2=el.querySelector("#m2");if(m1)m1.onclick=()=>{authMode="signin";err="";render()};if(m2)m2.onclick=()=>{authMode="new";err="";render()};
     el.querySelector("#go").onclick=()=>{if(!busy)doAuth()};
-    el.querySelector("#pick").onclick=openPicker;
+    const pk=el.querySelector("#pick");if(pk)pk.onclick=openPicker;
+    return}
+  if(me&&usernamesLoaded&&!hasUsername(me)&&!sessionStorage.getItem("skipun")){
+    document.getElementById("nav").hidden=true;
+    el.innerHTML=`<h1>Welcome, ${me}</h1><div class="card"><div class="big" style="font-size:20px">Choose your username</div><div class="sub">From now on you sign in with this username and your password. 3 to 20 letters or numbers.</div><input id="un" type="text" placeholder="Username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20"><button class="pri" id="ungo">Save username</button><button id="unskip" style="margin-top:8px;background:none;color:var(--mute)">Not now</button></div>`+(err?`<p id="err">${err}</p>`:"");
+    el.querySelector("#unskip").onclick=()=>{sessionStorage.setItem("skipun","1");render()};
+    el.querySelector("#ungo").onclick=async()=>{
+      if(busy)return;const u=el.querySelector("#un").value.trim();err="";
+      if(!userOk(u)){err="Username: 3 to 20 letters, numbers, dot, dash or underscore.";render();return}
+      if(NAMES.some(x=>slug(x)===slug(u)||x.toLowerCase()===u.toLowerCase())||userTaken(u)){err="That username is taken. Pick another.";render();return}
+      busy=true;
+      try{const wb=writeBatch(db);wb.set(doc(db,"usernames",u.toLowerCase()),{slug:slug(me),name:me,uid:user.uid,createdAt:Date.now()});wb.set(doc(db,"logins",slug(me)),{username:u.toLowerCase(),uid:user.uid,createdAt:Date.now()});await wb.commit()}
+      catch(e){err=e.code==="permission-denied"?"Could not save that username (taken, or not allowed yet). Pick another or tap Not now.":"Could not save: "+(e.code||e.message)}
+      busy=false;render();
+    };
     return}
   if(me&&peopleLoaded&&!hoursOf(people[slug(me)]||{}).length){
     document.getElementById("nav").hidden=true;
@@ -392,7 +438,8 @@ document.addEventListener("click",async e=>{
   setTimeout(battRefresh,1500);
 });
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
-onSnapshot(collection(db,"claims"),s=>{claims={};s.forEach(d=>claims[d.id]=true);if(!user)render()},()=>{});
+onSnapshot(collection(db,"usernames"),s=>{usernames={};s.forEach(d=>usernames[d.id]=d.data());usernamesLoaded=true;render()},()=>{});
+onSnapshot(collection(db,"claims"),s=>{claims={};s.forEach(d=>claims[d.id]=d.data()||true);if(!user)render()},()=>{});
 let unsubs=[];
 let hiddenAt=0;
 document.addEventListener("visibilitychange",()=>{if(document.hidden){hiddenAt=Date.now();tab="today";err="";note=""}else if(user){render();setTimeout(battRefresh,300)}});
