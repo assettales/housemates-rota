@@ -53,6 +53,8 @@ jobs:
           sed -i 's/minifyEnabled false/minifyEnabled true/' "$G"
           grep -q 'shrinkResources' "$G" || sed -i 's#proguardFiles getDefaultProguardFile#shrinkResources true\n            proguardFiles getDefaultProguardFile#' "$G"
           grep -n -E 'minifyEnabled|shrinkResources' "$G"
+          grep -q 'firebase-messaging' "$G" || sed -i 's#^dependencies {#dependencies {\n    implementation "com.google.firebase:firebase-messaging:23.3.1"#' "$G"
+          grep -n 'firebase-messaging' "$G"
       - name: Icons, splash and colors
         run: |
           R=android/app/src/main/res
