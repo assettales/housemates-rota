@@ -1,5 +1,5 @@
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,deleteUser} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,deleteUser,updatePassword,reauthenticateWithCredential,EmailAuthProvider} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {NAMES,slug,dayNum,fromNum,dowOf,baseAssignee,kind} from "./rota.js?v=7";
 import {getFirestore,collection,doc,onSnapshot,setDoc,addDoc,writeBatch,arrayUnion,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
@@ -60,7 +60,7 @@ let pushState=localStorage.getItem("pushOn")==="1"?"on":"off";
 const b64=u=>{const p="=".repeat((4-u.length%4)%4),r=(u+p).replace(/-/g,"+").replace(/_/g,"/"),x=atob(r);return Uint8Array.from([...x].map(c=>c.charCodeAt(0)))};
 async function saveDevice(field,val){await setDoc(doc(db,"people",slug(me)),{[field]:arrayUnion(val)},{merge:true})}
 const APK_URL="https://github.com/assettales/housemates-rota/releases/download/latest/CleanRota.apk";
-let updateAvail=false,updState="idle",updPct=0,updHooked=false,updMsg="",updSlow=false,curBuild=0,chkMsg="";
+let pwOpen=false,pwMsg="";let updateAvail=false,updState="idle",updPct=0,updHooked=false,updMsg="",updSlow=false,curBuild=0,chkMsg="";
 const nat=()=>window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Battery;
 const updateCard=()=>{
   if(!updateAvail)return "";
@@ -251,14 +251,19 @@ const nativeBattery=()=>window.Capacitor&&window.Capacitor.Plugins&&window.Capac
 const batteryHelp=()=>`<div class="card"><div class="big" style="font-size:18px">Keep reminders reliable</div><div class="sub">Android can put the app to sleep and block notifications.</div><div class="status" id="battstat" style="font-size:18px">Checking...</div><button class="pri" id="batt">Allow background running</button><button id="battopen">Open battery settings</button><div class="sub" id="battmsg"></div><div class="sub" style="margin-top:8px">If that does not open, do it by hand:</div><ol class="steps"><li>Press and hold the Clean Rota icon, tap <b>App info</b>.</li><li>Tap <b>Battery</b>.</li><li>Choose <b>Unrestricted</b> (on some phones: <b>Don't optimize</b> or <b>No restrictions</b>).</li><li>On Xiaomi, Oppo, Huawei or OnePlus also turn on <b>Autostart</b>.</li></ol></div>`;
 function viewSettings(){
   const p=people[slug(me)]||{};
-  let h=hi()+`<h1>Settings</h1><div class="card"><div class="sub">Signed in as</div><div class="big">${me}</div><button id="out">Sign out</button></div>`;
-  h+=`<div class="card"><div class="sub">Afternoon reminders if your day is not done. Pick one or more.</div><div class="chips">${chips(hoursOf(p))}</div></div>`;
-  h+=`<div class="card"><div class="sub">Notifications on this phone: ${pushState==="on"?"on":"off"}</div><button class="${pushState==="on"?"":"pri"}" id="push">${pushState==="on"?"Turn on again (if you changed phone settings)":"Turn on notifications"}</button></div>`;
+  const un=(Object.keys(usernames).find(k=>usernames[k].slug===slug(me)))||"";
+  const H=t=>`<h2>${t}</h2>`;
+  let h=hi()+`<h1>Settings</h1>`;
+  h+=H("Account")+`<div class="card"><div class="sub">Signed in as</div><div class="big">${me}</div>${un?`<div class="sub">Username: ${un}</div>`:""}`+
+    (pwOpen?`<input id="pw0" type="password" placeholder="Current password" autocomplete="current-password"><input id="pw1" type="password" placeholder="New password (8 or more)" autocomplete="new-password"><input id="pw2" type="password" placeholder="New password again" autocomplete="new-password"><button class="pri" id="pwgo">Save new password</button><button id="pwcancel" style="margin-top:8px">Cancel</button>`:`<button id="pwopen">Change password</button>`)+
+    (pwMsg?`<div class="sub" id="pwmsg">${pwMsg}</div>`:"")+`<button id="out" style="margin-top:8px">Sign out</button></div>`;
+  h+=H("Reminders")+`<div class="card"><div class="sub">Afternoon reminders if your day is not done. Pick one or more.</div><div class="chips">${chips(hoursOf(p))}</div></div>`;
+  h+=`<div class="card sub">Morning message is at 9:30 for the person on duty. No notifications from Friday candle lighting until Shabbat ends.</div>`;
+  h+=H("Notifications")+`<div class="card"><div class="sub">Notifications on this phone: ${pushState==="on"?"on":"off"}</div><button class="${pushState==="on"?"":"pri"}" id="push">${pushState==="on"?"Turn on again (if you changed phone settings)":"Turn on notifications"}</button></div>`;
+  if(isAndroid)h+=batteryHelp();
+  h+=H("App")+`<div class="card"><div class="big" style="font-size:18px">App version</div><div class="sub">${curBuild?"Installed: build "+curBuild:"Version info appears in the Android app."}</div><button id="chk">Check for updates</button><div class="sub" id="chkmsg">${chkMsg}</div></div>`;
   const LN=window.Capacitor&&window.Capacitor.isPluginAvailable&&window.Capacitor.isPluginAvailable("LocalNotifications");
   if(LN)h+=`<div class="card"><div class="big" style="font-size:18px">Test on this phone</div><div class="sub">Shows a notification made by the phone itself, 1 minute after you tap. It does not use the internet. Put the app in the background after tapping.</div><button class="pri" id="ltest">Test notification (in 1 minute)</button><div class="sub" id="ltmsg"></div></div>`;
-  h+=`<div class="card"><div class="big" style="font-size:18px">App version</div><div class="sub">${curBuild?"Installed: build "+curBuild:"Version info appears in the Android app."}</div><button id="chk">Check for updates</button><div class="sub" id="chkmsg">${chkMsg}</div></div>`;
-  if(isAndroid)h+=batteryHelp();
-  h+=`<div class="card sub">Morning reminder is at 9:30 for the person on duty. No notifications from Friday candle lighting until Shabbat ends.</div>`;
   return h;
 }
 const allClaimed=()=>NAMES.every(n=>!!claims[slug(n)]);
@@ -400,6 +405,25 @@ function render(){
   if(q("#upd"))q("#upd").onclick=doUpdate;
   if(q("#updweb"))q("#updweb").onclick=openApkInBrowser;
   if(q("#chk"))q("#chk").onclick=()=>checkUpdate(true);
+  if(q("#pwopen"))q("#pwopen").onclick=()=>{pwOpen=true;pwMsg="";render()};
+  if(q("#pwcancel"))q("#pwcancel").onclick=()=>{pwOpen=false;pwMsg="";render()};
+  if(q("#pwgo"))q("#pwgo").onclick=async()=>{
+    const v=id=>q("#"+id).value;const a0=v("pw0"),a1=v("pw1"),a2=v("pw2");
+    if(!a0){pwMsg="Enter your current password.";render();return}
+    if(a1.length<8){pwMsg="New password must be at least 8 characters.";render();return}
+    if(a1!==a2){pwMsg="The new passwords do not match.";render();return}
+    if(a1===a0){pwMsg="The new password is the same as the current one.";render();return}
+    pwMsg="Saving...";render();
+    try{
+      const u=auth.currentUser;
+      await reauthenticateWithCredential(u,EmailAuthProvider.credential(u.email,a0));
+      await updatePassword(u,a1);
+      pwOpen=false;pwMsg="Password changed. Use the new one next time you sign in."
+    }catch(e){
+      pwMsg=(e.code==="auth/invalid-credential"||e.code==="auth/wrong-password")?"Current password is wrong.":e.code==="auth/too-many-requests"?"Too many tries. Wait a few minutes.":"Could not change it: "+(e.code||e.message);
+    }
+    render();
+  };
   if(q("#out"))q("#out").onclick=()=>signOut(auth);
   const togg=arr=>{if(!arr.length){err="Keep at least one time.";render();return}err="";saveHours(arr)};
   el.querySelectorAll(".chips [data-h]").forEach(b=>b.onclick=()=>{const cur=hoursOf(people[slug(me)]||{}),x=Number(b.dataset.h);togg(cur.includes(x)?cur.filter(v=>v!==x):[...cur,x].sort())});
