@@ -410,6 +410,7 @@ const ICON={today:svg('<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/
 function render(){
   if(dragging){dirty=true;return}
   const el=document.getElementById("app");
+  document.documentElement.classList.remove("home");
   if(!authReady){el.innerHTML=SPLASH;return}
   if(hasInst()&&!localStorage.getItem(DEVKEY)){
     document.getElementById("nav").hidden=true;
@@ -454,9 +455,10 @@ function render(){
     el.querySelector("#fin").onclick=async()=>{const r=await askBattery(false);if(r&&r.startsWith&&r.startsWith("err"))err="Could not open the phone's battery dialog. You can allow background running later in the phone's app settings.";localStorage.setItem("setup_"+slug(me),"1");tab="today";render()};
     return}
   el.innerHTML=updateCard()+(tab==="today"?viewToday():tab==="cal"?viewCal():tab==="swaps"?viewSwaps():viewSettings())+(err?`<p id="err">${err}</p>`:"");
+  document.documentElement.classList.toggle("home",tab==="today");
   const nav=document.getElementById("nav");nav.hidden=false;
   const n=swaps.filter(s=>s.status==="open"&&s.from!==me&&s.date>=todayStr()&&!isDone(s.date)).length;
-  nav.innerHTML=[["today","Today"],["cal","Calendar"],["swaps","Swaps"+(n?` (${n})`:"")],["set","Settings"]].map(([k,l])=>`<button class="${tab===k?"on":""}" data-tab="${k}" style="flex:1"><span class="ic">${ICON[k]}</span><span>${l}</span></button>`).join("");
+  nav.innerHTML=[["today","Home"],["cal","Calendar"],["swaps","Swaps"+(n?` (${n})`:"")],["set","Settings"]].map(([k,l])=>`<button class="${tab===k?"on":""}" data-tab="${k}" style="flex:1"><span class="ic">${ICON[k]}</span><span>${l}</span></button>`).join("");
   nav.querySelectorAll("button").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;settingsPage="";pwMsg="";err="";note="";render()});
   const q=s=>el.querySelector(s),t=todayStr();
   if(q("#slide")){
