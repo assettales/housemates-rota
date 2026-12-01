@@ -164,7 +164,8 @@ async function enablePush(){
 }
 const HOURS=[16,17,18,19,20];
 const hoursOf=p=>p.reminderHours&&p.reminderHours.length?p.reminderHours:(p.reminderHour?[p.reminderHour]:[]);
-const chips=sel=>HOURS.map(x=>`<button class="chip ${sel.includes(x)?"on":""}" data-h="${x}">${x-12}:00 pm</button>`).join("")+`<button class="chip ${sel.length===HOURS.length?"on":""}" data-hall="1">Select all</button>`;
+const fmtH=x=>((x+11)%12+1)+":00 "+(x<12?"AM":"PM");
+const chips=sel=>HOURS.map(x=>`<button class="chip ${sel.includes(x)?"on":""}" data-h="${x}">${fmtH(x)}</button>`).join("")+`<button class="chip ${sel.length===HOURS.length?"on":""}" data-hall="1">Select all</button>`;
 const saveHours=arr=>setDoc(doc(db,"people",slug(me)),{reminderHours:arr,reminderHour:arr[0]},{merge:true});
 const full=n=>n?((people[slug(n)]||{}).fullName||n):"";
 const hi=()=>`<div class="hi">Signed in as <b>${full(me)||"..."}</b></div>`;
@@ -256,7 +257,7 @@ function viewSettings(){
   const row=(page,label,value="")=>`<button class="setrow" data-set="${page}"><span>${label}</span><span class="setvalue">${value}<span class="chev">›</span></span></button>`;
   if(!settingsPage)return `<h1>Settings</h1><div class="setidentity"><b>${me}</b>${un?`<span>@${un}</span>`:""}</div>
     <h2 class="setlabel">ACCOUNT</h2><div class="setgroup">${row("password","Change password")}</div>
-    <h2 class="setlabel">PREFERENCES</h2><div class="setgroup">${row("reminders","Reminder times",hoursOf(p).map(x=>x+":00").join(", "))}${row("notifications","Notifications",pushState==="on"?"On":"Off")}</div>
+    <h2 class="setlabel">PREFERENCES</h2><div class="setgroup">${row("reminders","Reminder times",hoursOf(p).map(fmtH).join(", "))}${row("notifications","Notifications",pushState==="on"?"On":"Off")}</div>
     <h2 class="setlabel">APP</h2><div class="setgroup">${row("version","Version & updates",curBuild?"Build "+curBuild:"")}${LN?row("test","Test notification"):""}</div>
     <button class="setout" id="out">Sign out</button><p style="text-align:center;font-size:13px;color:var(--mute);margin-top:18px">by Little Rocket</p>`;
   const titles={password:"Change password",reminders:"Reminder times",notifications:"Notifications",version:"Version & updates",test:"Test notification"};
