@@ -8,5 +8,11 @@
     "errorPath": "error.html"
   },
   "backgroundColor": "#f1faf8",
-  "appendUserAgent": "CleanRotaApp/9"
+  "appendUserAgent": "CleanRotaApp/9",
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_rota",
+      "iconColor": "#0d9488"
+    }
+  }
 }
