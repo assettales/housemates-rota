@@ -4,7 +4,7 @@ import {NAMES,slug,dayNum,fromNum,dowOf,baseAssignee,kind} from "./rota.js?v=9";
 import {initializeFirestore,persistentLocalCache,collection,doc,getDoc,onSnapshot,setDoc,addDoc,writeBatch,arrayUnion,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const cfg={apiKey:"AIzaSyDrCjDE0P4Q0jsYTr91vk9B1sjpMX9iyJ4",authDomain:"clean-rota-adira.firebaseapp.com",projectId:"clean-rota-adira",storageBucket:"clean-rota-adira.firebasestorage.app",messagingSenderId:"41349612599",appId:"1:41349612599:web:f850466111ce0463a2abb2"};
-const app=initializeApp(cfg),auth=getAuth(app),db=initializeFirestore(app,{localCache:persistentLocalCache()});
+const app=initializeApp(cfg),auth=getAuth(app),db=initializeFirestore(app,{localCache:persistentLocalCache(),experimentalAutoDetectLongPolling:true});
 
 const DOW=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
@@ -14,6 +14,26 @@ const fmt=s=>{const d=dowOf(s),[y,m,dd]=s.split("-").map(Number);return `${DOW[d
 
 const SPLASH=`<div class="splash"><img src="icon.svg?v=7" width="88" height="88" alt=""><div class="sk w60"></div><div class="sk"></div><div class="sk"></div></div>`;
 let selHours=[],asking={},dragging=false,dirty=false,swapPick="",swapMsg="",note="",peopleLoaded=false,claims={},days={},swaps=[],people={},me="",user=null,authReady=false,tab="today",viewMonth=null,err="",authMode="signin",busy=false,pickedName="",usernames={},usernamesLoaded=false;
+const hasInst=()=>!!(isAndroid&&nat()&&nat().installStatus);
+let devSt={notif:"?",batt:"?",inst:"?"},devBusy=false;
+async function devRefresh(){
+  const B=nat(),P=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.PushNotifications;
+  try{if(P)devSt.notif=(await P.checkPermissions()).receive==="granted"?"ok":"no"}catch(_){}
+  try{if(B&&B.status)devSt.batt=(await B.status()).unrestricted?"ok":"no"}catch(_){}
+  try{if(B&&B.installStatus)devSt.inst=(await B.installStatus()).allowed?"ok":"no"}catch(_){}
+  if(document.getElementById("devst"))render();
+}
+async function devRun(){
+  if(devBusy)return;devBusy=true;
+  const B=nat(),P=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.PushNotifications;
+  try{if(P&&devSt.notif!=="ok")await P.requestPermissions()}catch(_){}
+  await devRefresh();
+  try{if(B&&B.request&&devSt.batt!=="ok")await B.request()}catch(_){}
+  await devRefresh();
+  try{if(B&&B.installSettings&&devSt.inst!=="ok")await B.installSettings()}catch(_){}
+  devBusy=false;devRefresh();
+}
+const DEVKEY="devperm_v1";
 const emailFor=n=>slug(n)+"@cleanrota.app";
 const nameFromEmail=e=>NAMES.find(n=>slug(n)===(e||"").split("@")[0])||"";
 
@@ -59,17 +79,33 @@ const VAPID="BFYb2nIGmmf4EDvIcDRpFN-TV0Rg8vh3J7APfOxruRKVZlKL1vNICJH6Ylq4jUkNrfw
 let pushState=localStorage.getItem("pushOn")==="1"?"on":"off";
 const b64=u=>{const p="=".repeat((4-u.length%4)%4),r=(u+p).replace(/-/g,"+").replace(/_/g,"/"),x=atob(r);return Uint8Array.from([...x].map(c=>c.charCodeAt(0)))};
 async function saveDevice(field,val){await setDoc(doc(db,"people",slug(me)),{[field]:arrayUnion(val)},{merge:true})}
-const APK_URL="https://github.com/assettales/housemates-rota/releases/download/latest/CleanRota.apk";
+const APK_URL="https://github.com/littlerocketapps/housemates-rota/releases/download/latest/CleanRota.apk";
+const T0=performance.now(),TM={};const tmark=(k,extra)=>{if(TM[k]===undefined)TM[k]=(((performance.now()-T0)/1000).toFixed(1))+" s"+(extra||"")};
+let netLines=null,netBusy=false;
+const NET_HOSTS=["firestore.googleapis.com","identitytoolkit.googleapis.com","securetoken.googleapis.com","fcm.googleapis.com","firebaseinstallations.googleapis.com","github.com","release-assets.githubusercontent.com","littlerocketapps.github.io","assettales.github.io","api.github.com"];
+async function netCheck(){
+  if(netBusy)return;netBusy=true;netLines=["Testing..."];render();
+  const out=[];
+  await Promise.all(NET_HOSTS.map(async h=>{
+    const t=performance.now(),c=new AbortController(),to=setTimeout(()=>c.abort(),8000);
+    try{await fetch("https://"+h+"/?cr="+Date.now(),{mode:"no-cors",cache:"no-store",signal:c.signal});out.push([h,"reached "+Math.round(performance.now()-t)+" ms"])}
+    catch(e){out.push([h,(c.signal.aborted?"TIMEOUT 8000 ms":"FAILED "+Math.round(performance.now()-t)+" ms")])}
+    clearTimeout(to);
+  }));
+  netLines=NET_HOSTS.map(h=>h+": "+(out.find(x=>x[0]===h)||["",""])[1]);
+  netBusy=false;render();
+}
 let settingsPage="",pwOpen=false,pwMsg="";let updateAvail=false,updState="idle",updPct=0,updHooked=false,updMsg="",updSlow=false,curBuild=0,chkMsg="";
 const nat=()=>window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Battery;
 const updateCard=()=>{
   if(!updateAvail)return "";
-  const b=updState==="dl"?`<div class="bar"><div style="width:${updPct}%"></div></div><div class="sub">Downloading ${updPct}%</div>`
+  const dlLine=updSlow||/^Download finished/.test(updMsg)?updMsg:(updPct>0?`Downloading ${updPct}%`:"Starting download...");
+  const b=updState==="dl"?`<div class="bar"><div style="width:${updPct}%"></div></div><div class="sub" id="updmsg">${dlLine}</div>`
     :updState==="perm"?`<div class="sub">Allow installs from Clean Rota in the screen that opened, come back, then tap Install.</div><button class="pri" id="upd">Install</button>`
     :`<div class="sub">The update downloads here, then Android asks you to confirm the install.</div><button class="pri" id="upd">Update the app</button>`;
-  const st=updMsg?`<div class="sub" id="updmsg">${updMsg}</div>`:"";
+  const st=updMsg&&updState!=="dl"?`<div class="sub" id="updmsg">${updMsg}</div>`:"";
   const alt=(updState==="err"||updState==="nodl"||updSlow)?`<button id="updweb" style="margin-top:8px">Download in the browser instead</button><div class="sub">When it finishes, open the file from your notifications or Downloads and tap Install. Your data stays.</div>`:"";
-  return `<div class="card okbox"><b>Update available</b>${b}${st}${alt}</div>`;
+  return `<div class="card okbox"><b>${updState==="dl"?"Downloading update":"Update available"}</b>${b}${st}${alt}</div>`;
 };
 function openApkInBrowser(){
   const B=nat();
@@ -102,13 +138,13 @@ async function checkUpdate(manual){
     let n=0;
     try{const sd=await getDoc(doc(db,"state","notified"));n=Number((sd.data()||{}).apkBuild)||0}catch(_){}
     if(!n){
-      const r=await fetch("https://api.github.com/repos/assettales/housemates-rota/releases/tags/latest",{cache:"no-store"});
+      const r=await fetch("https://api.github.com/repos/littlerocketapps/housemates-rota/releases/tags/latest",{cache:"no-store"});
       if(!r.ok)throw new Error("server answered "+r.status);
       const m=/build=(\d+)/.exec((await r.json()).body||"");
       if(!m)throw new Error("no version info");
       n=Number(m[1]);
     }
-    if(n>curBuild){updateAvail=true;chkMsg="Update available: build "+n+" (you have build "+curBuild+"). Tap Update the app at the top."}
+    if(n>curBuild){updateAvail=true;chkMsg="Build "+n+" is available. You have build "+curBuild+"."}
     else chkMsg="You have the latest version (build "+curBuild+").";
     render();
   }catch(e){if(manual){chkMsg="Could not check: "+((e&&e.message)||e);render()}}
@@ -163,7 +199,6 @@ async function enablePush(){
       hookFg();
       P.addListener("registrationError",e=>{err="Push setup failed: "+JSON.stringify(e);render()});
       await P.register();
-      if(!localStorage.getItem("setup_"+slug(me)))await askBattery();
     }else{
       if(!("serviceWorker" in navigator)||!("PushManager" in window)){err="This browser can't do notifications. On iPhone: Share > Add to Home Screen, then open the app from the home screen.";render();return}
       if(await Notification.requestPermission()!=="granted"){err="Notifications are blocked in this browser.";render();return}
@@ -272,7 +307,7 @@ function viewSettings(){
   let h=`<button class="setback" id="setback">‹ Settings</button><h1>${titles[settingsPage]||"Settings"}</h1>`;
   if(settingsPage==="password")h+=`<p class="sub">Use at least 8 characters for your new password.</p><input id="pw0" type="password" placeholder="Current password" autocomplete="current-password"><input id="pw1" type="password" placeholder="New password" autocomplete="new-password"><input id="pw2" type="password" placeholder="New password again" autocomplete="new-password"><button class="pri" id="pwgo">Save new password</button>${pwMsg?`<p class="sub" id="pwmsg">${pwMsg}</p>`:""}`;
   if(settingsPage==="notifications")h+=`<div class="setgroup"><label class="setrow" for="notiftoggle"><span>Notifications</span><span class="switch"><input type="checkbox" id="notiftoggle" ${pushState==="on"?"checked":""}><span class="slider"></span></span></label><div class="settimes ${pushState==="on"?"":"off"}"><div class="sub">If your clean day is not done, remind you at:</div><div class="chips">${chips(hoursOf(p))}</div></div></div><p class="sub" style="margin:8px 4px 0">Changes save automatically. You also get a 9:30 morning message on your clean day. No notifications from Friday candle lighting until Shabbat ends.</p>`;
-  if(settingsPage==="version")h+=`<p>${curBuild?"Installed: build "+curBuild:"Version info appears in the Android app."}</p><button id="chk">Check for updates</button><p class="sub" id="chkmsg">${chkMsg}</p>`;
+  if(settingsPage==="version")h+=`<p>${curBuild?"Installed: build "+curBuild:"Version info appears in the Android app."}</p><button id="chk">Check for updates</button><p class="sub" id="chkmsg">${chkMsg}</p><h2 class="setlabel">CONNECTION</h2><div class="card"><div class="sub">Start-up: ${Object.keys(TM).length?Object.entries(TM).map(([k,v])=>k+" "+v).join(", "):"no data yet"}</div><button id="net" ${netBusy?"disabled":""}>Connection check</button>${netLines?`<div class="sub" id="netout" style="user-select:text;-webkit-user-select:text;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;margin-top:8px">${netLines.join("\n")}</div>`:""}</div>`;
   if(settingsPage==="test"&&LN)h+=`<p class="sub">Shows a notification made by this phone after 1 minute. Put the app in the background after tapping.</p><button class="pri" id="ltest">Test notification</button><p class="sub" id="ltmsg"></p>`;
   return h;
 }
@@ -354,6 +389,14 @@ function render(){
   if(dragging){dirty=true;return}
   const el=document.getElementById("app");
   if(!authReady){el.innerHTML=SPLASH;return}
+  if(hasInst()&&!localStorage.getItem(DEVKEY)){
+    document.getElementById("nav").hidden=true;
+    const row=(t,d,k)=>`<div class="card"><div class="big" style="font-size:18px">${t}</div><div class="sub">${d}</div><div class="status ${devSt[k]==="ok"?"ok":devSt[k]==="no"?"bad":""}" style="font-size:15px;padding:0;margin:6px 0 0;text-align:left;background:none;min-height:0;border:0">${devSt[k]==="ok"?"Allowed":devSt[k]==="no"?"Not allowed yet":"Checking..."}</div></div>`;
+    el.innerHTML=`<h1 id="devst">Allow permissions</h1><div class="sub" style="margin-bottom:8px">Your phone will ask for each one. Tap Allow every time.</div>`+row("Notifications","The 9:30 message, reminders and swaps.","notif")+row("Run in background","So reminders arrive on time.","batt")+row("App updates","Lets Clean Rota install its own updates.","inst")+`<button class="pri" id="devgo" ${devBusy?"disabled":""}>${devSt.notif==="ok"&&devSt.batt==="ok"&&devSt.inst==="ok"?"Allowed, continue":"Allow"}</button><button id="devskip" style="margin-top:4px">Continue without allowing</button>`;
+    el.querySelector("#devgo").onclick=()=>{if(devSt.notif==="ok"&&devSt.batt==="ok"&&devSt.inst==="ok"){localStorage.setItem(DEVKEY,"1");render()}else devRun()};
+    el.querySelector("#devskip").onclick=()=>{localStorage.setItem(DEVKEY,"1");render()};
+    if(!window.__devInit){window.__devInit=1;devRefresh()}
+    return}
   if(!user){
     document.getElementById("nav").hidden=true;
     el.innerHTML=viewAuth()+(err?`<p id="err">${err}</p>`:"");
@@ -382,7 +425,7 @@ function render(){
     el.querySelector("[data-hall]").onclick=()=>{selHours=selHours.length===HOURS.length?[]:[...HOURS];render()};
     el.querySelector("#hrgo").onclick=()=>{if(!selHours.length)return;saveHours(selHours).then(()=>{tab="set";render()}).catch(e=>{err="Could not save: "+e.message;render()})};
     return}
-  if(me&&peopleLoaded&&!localStorage.getItem("setup_"+slug(me))){
+  if(me&&peopleLoaded&&!hasInst()&&!localStorage.getItem("setup_"+slug(me))){
     document.getElementById("nav").hidden=true;
     el.innerHTML=`<h1>Last step</h1><div class="card"><div class="big" style="font-size:18px">Notifications</div><div class="sub">Needed for the 9:30 message, reminders and swaps.</div><button class="${pushState==="on"?"":"pri"}" id="push">${pushState==="on"?"Notifications are on":"Turn on notifications"}</button></div><button class="pri" id="fin">Finish</button>`+(err?`<p id="err">${err}</p>`:"");
     el.querySelector("#push").onclick=enablePush;
@@ -415,6 +458,7 @@ function render(){
   if(q("#upd"))q("#upd").onclick=doUpdate;
   if(q("#updweb"))q("#updweb").onclick=openApkInBrowser;
   if(q("#chk"))q("#chk").onclick=()=>checkUpdate(true);
+  if(q("#net"))q("#net").onclick=netCheck;
   el.querySelectorAll("[data-set]").forEach(b=>b.onclick=()=>{settingsPage=b.dataset.set;pwMsg="";err="";render();window.scrollTo(0,0)});
   if(q("#setback"))q("#setback").onclick=()=>{settingsPage="";pwMsg="";err="";render();window.scrollTo(0,0)};
   if(q("#pwopen"))q("#pwopen").onclick=()=>{pwOpen=true;pwMsg="";render()};
@@ -459,19 +503,22 @@ document.addEventListener("click",async e=>{
   }
 });
 if("serviceWorker" in navigator&&!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()))navigator.serviceWorker.register("sw.js").catch(()=>{});
-onSnapshot(collection(db,"usernames"),s=>{usernames={};s.forEach(d=>usernames[d.id]=d.data());usernamesLoaded=true;render()},()=>{});
-onSnapshot(collection(db,"claims"),s=>{claims={};s.forEach(d=>claims[d.id]=d.data()||true);if(!user)render()},()=>{});
+onSnapshot(collection(db,"usernames"),s=>{usernames={};s.forEach(d=>usernames[d.id]=d.data());usernamesLoaded=true;renderSoon()},()=>{});
+onSnapshot(collection(db,"claims"),s=>{claims={};s.forEach(d=>claims[d.id]=d.data()||true);if(!user)renderSoon()},()=>{});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&hasInst()&&!localStorage.getItem(DEVKEY))setTimeout(devRefresh,400)});
+let rq=0;const renderSoon=()=>{if(rq)return;rq=requestAnimationFrame(()=>{rq=0;render()})};
 let unsubs=[];
 let hiddenAt=0;
-document.addEventListener("visibilitychange",()=>{if(document.hidden){hiddenAt=Date.now();tab="today";err="";note=""}else if(user){render()}});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){hiddenAt=Date.now();tab="today";err="";note=""}else if(user){render();if(window.__instUpd)setTimeout(window.__instUpd,400)}});
 window.addEventListener("pagehide",()=>{tab="today"});
 setTimeout(()=>checkUpdate(false),2000);
 setTimeout(()=>{if(me)reportApp()},6000);
-onAuthStateChanged(auth,u=>{
-  unsubs.forEach(f=>f());unsubs=[];if(u)tab="today";user=u;me=u?nameFromEmail(u.email):"";authReady=true;days={};swaps=[];people={};peopleLoaded=false;
+let sessUid=null;
+function clearSession(){unsubs.forEach(f=>f());unsubs=[];sessUid=null;user=null;me="";authReady=true;days={};swaps=[];people={};peopleLoaded=false}
+function startSession(u){
+  unsubs.forEach(f=>f());unsubs=[];tab="today";user=u;me=nameFromEmail(u.email);sessUid=u.uid;authReady=true;days={};swaps=[];people={};peopleLoaded=false;
   render();
-  if(!u)return;
-  if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()){hookFg();if(pushState!=="on")setTimeout(enablePush,1500)}
+  if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()){hookFg();if(pushState!=="on"&&localStorage.getItem("pushOn")!=="0")setTimeout(enablePush,1500)}
   // A new sign-up creates its name claim a moment after the login. Listeners started before the claim
   // exists are refused and stay dead, so retry until they work.
   let alive=true;unsubs.push(()=>{alive=false});
@@ -484,8 +531,22 @@ onAuthStateChanged(auth,u=>{
     };
     go();
   };
-  listen("days",s=>{days={};s.forEach(d=>days[d.id]=d.data());render()});
-  listen("swaps",s=>{swaps=s.docs.map(d=>({id:d.id,...d.data()}));render()});
-  listen("people",s=>{people={};s.forEach(d=>people[d.id]=d.data());peopleLoaded=true;render()});
+  listen("days",s=>{days={};tmark("days",s.metadata&&s.metadata.fromCache?" (saved copy)":" (network)");s.forEach(d=>days[d.id]=d.data());renderSoon()});
+  listen("swaps",s=>{swaps=s.docs.map(d=>({id:d.id,...d.data()}));renderSoon()});
+  listen("people",s=>{people={};s.forEach(d=>people[d.id]=d.data());peopleLoaded=true;tmark("people",s.metadata&&s.metadata.fromCache?" (saved copy)":" (network)");renderSoon()});
+}
+// Firebase only reports the saved login after a network check, which can take very long on a slow
+// or filtered connection. Show the app at once from the last known login; the real result corrects it.
+try{const c=JSON.parse(localStorage.getItem("lastUser")||"null");if(c&&c.email&&c.uid){tmark("shown from saved login");startSession({email:c.email,uid:c.uid})}}catch(_){}
+onAuthStateChanged(auth,u=>{
+  tmark("login confirmed");
+  if(u){
+    try{localStorage.setItem("lastUser",JSON.stringify({email:u.email,uid:u.uid}))}catch(_){}
+    if(sessUid===u.uid){user=u;authReady=true;return}
+    startSession(u);
+  }else{
+    try{localStorage.removeItem("lastUser")}catch(_){}
+    clearSession();render();
+  }
 });
 window.__boot=1;try{sessionStorage.removeItem("rr")}catch(_){}

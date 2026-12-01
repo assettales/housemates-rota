@@ -90,6 +90,29 @@ public class BatteryPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void installStatus(PluginCall call) {
+        JSObject r = new JSObject();
+        boolean ok = Build.VERSION.SDK_INT < 26 || getContext().getPackageManager().canRequestPackageInstalls();
+        r.put("allowed", ok);
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void installSettings(PluginCall call) {
+        try {
+            Context ctx = getContext();
+            if (Build.VERSION.SDK_INT >= 26) {
+                Intent s = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + ctx.getPackageName()));
+                s.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                ctx.startActivity(s);
+            }
+            call.resolve(new JSObject());
+        } catch (Exception e) {
+            call.reject("open failed: " + e.getMessage());
+        }
+    }
+
+    @PluginMethod
     public void install(PluginCall call) {
         try {
             Context ctx = getContext();

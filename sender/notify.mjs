@@ -143,7 +143,7 @@ if(d0===6&&now>=new Date(havdalah.getTime()+5*60000)&&!seen(today+":motzei")){
 }
 // New APK build: tell Android users to update (web users update by themselves)
 try{
-  const rr=await fetch("https://api.github.com/repos/assettales/housemates-rota/releases/tags/latest");
+  const rr=await fetch("https://api.github.com/repos/littlerocketapps/housemates-rota/releases/tags/latest");
   const mm=/build=(\d+)/.exec(((await rr.json()).body)||"");
   if(mm){
     const b=Number(mm[1]);
