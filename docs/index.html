@@ -3,6 +3,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d9488">
+<meta name="theme-color" content="#0c1917" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Clean Rota">
 <link rel="manifest" href="manifest.json">
@@ -135,6 +137,19 @@ html.home .hero.t2 .extra{display:none}
 [dir=rtl] .switch input:checked+.slider:before{transform:translateX(-22px)}
 [dir=rtl] .setback{text-align:right}
 [dir=rtl] .chev{display:inline-block}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark}
+select option,select optgroup{background:#13262a;color:#f1f5f9}
+.hero .status.bad{background:#c2305a;border-color:#f58aa4;animation:blinkbad2 2.4s ease-in-out infinite}@keyframes blinkbad2{0%,100%{opacity:1}50%{opacity:.78}}@media(prefers-reduced-motion:reduce){.hero .status.bad{animation:none}}.hero{background:linear-gradient(135deg,#0b524d,#17406f);box-shadow:0 10px 28px rgba(0,0,0,.45)}
+.card,.nav,button.pri{box-shadow:none}
+.status{background:var(--card)}
+.switch .slider{background:#3a5655}
+.switch .slider:before{background:#e2e8f0}
+.switch input:checked+.slider:before{background:#062b27}
+.splash img{box-shadow:none}
+.cell.today{box-shadow:none}
+input:focus,button:focus-visible,.picker:focus-visible{box-shadow:0 0 0 4px rgba(94,234,212,.25)}
+#sheet{background:rgba(0,0,0,.6)}
+}
 </style></head><body>
 <div id="app"><div class="splash"><img src="icon.svg?v=7" width="88" height="88" alt=""><div class="spin"></div><div class="sk w60"></div><div class="sk"></div><div class="sk"></div><div class="brand">by Little Rocket</div></div></div>
 <div class="nav" id="nav" hidden></div>
