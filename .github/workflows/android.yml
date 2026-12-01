@@ -34,6 +34,9 @@ jobs:
           G=android/app/build.gradle
           sed -i -E 's/versionCode [0-9]+/versionCode ${{ github.run_number }}/; s/versionName "[^"]*"/versionName "build-${{ github.run_number }}"/' "$G"
           grep -n -E 'versionCode|versionName' "$G"
+          sed -i 's/minifyEnabled false/minifyEnabled true/' "$G"
+          grep -q 'shrinkResources' "$G" || sed -i 's#proguardFiles getDefaultProguardFile#shrinkResources true\n            proguardFiles getDefaultProguardFile#' "$G"
+          grep -n -E 'minifyEnabled|shrinkResources' "$G"
       - name: Icons, splash and colors
         run: |
           R=android/app/src/main/res
