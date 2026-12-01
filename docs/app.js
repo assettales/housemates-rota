@@ -78,7 +78,7 @@ async function cancelSwap(sw){await setDoc(doc(db,"swaps",sw.id),{status:"cancel
 const VAPID="BFYb2nIGmmf4EDvIcDRpFN-TV0Rg8vh3J7APfOxruRKVZlKL1vNICJH6Ylq4jUkNrfwgVFF3J9GV_Bw1OPxYnpk";
 let pushState=localStorage.getItem("pushOn")==="1"?"on":"off";
 const b64=u=>{const p="=".repeat((4-u.length%4)%4),r=(u+p).replace(/-/g,"+").replace(/_/g,"/"),x=atob(r);return Uint8Array.from([...x].map(c=>c.charCodeAt(0)))};
-async function saveDevice(field,val){await setDoc(doc(db,"people",slug(me)),{[field]:arrayUnion(val)},{merge:true})}
+async function saveDevice(field,val){if(localStorage.getItem("pushOn")==="0")return;await setDoc(doc(db,"people",slug(me)),{[field]:arrayUnion(val)},{merge:true})}
 const APK_URL="https://github.com/littlerocketapps/housemates-rota/releases/download/latest/CleanRota.apk";
 const T0=performance.now(),TM={};const tmark=(k,extra)=>{if(TM[k]===undefined)TM[k]=(((performance.now()-T0)/1000).toFixed(1))+" s"+(extra||"")};
 let netLines=null,netBusy=false;
@@ -102,16 +102,12 @@ const updateCard=()=>{
   const dlLine=updSlow||/^Download finished/.test(updMsg)?updMsg:(updPct>0?`Downloading ${updPct}%`:"Starting download...");
   const b=updState==="dl"?`<div class="bar"><div style="width:${updPct}%"></div></div><div class="sub" id="updmsg">${dlLine}</div>`
     :updState==="perm"?`<div class="sub">Allow installs from Clean Rota in the screen that opened, come back, then tap Install.</div><button class="pri" id="upd">Install</button>`
+    :updState==="err"?`<button class="pri" id="upd">Retry</button>`
     :`<div class="sub">The update downloads here, then Android asks you to confirm the install.</div><button class="pri" id="upd">Update the app</button>`;
   const st=updMsg&&updState!=="dl"?`<div class="sub" id="updmsg">${updMsg}</div>`:"";
-  const alt=(updState==="err"||updState==="nodl"||updSlow)?`<button id="updweb" style="margin-top:8px">Download in the browser instead</button><div class="sub">When it finishes, open the file from your notifications or Downloads and tap Install. Your data stays.</div>`:"";
+  const alt="";
   return `<div class="card okbox"><b>${updState==="dl"?"Downloading update":"Update available"}</b>${b}${st}${alt}</div>`;
 };
-function openApkInBrowser(){
-  const B=nat();
-  const f=()=>{try{window.open(APK_URL,"_blank")}catch(_){location.href=APK_URL}};
-  if(B&&B.openUrl){B.openUrl({url:APK_URL}).catch(f)}else f();
-}
 async function doUpdate(){
   const B=nat();
   if(!B||!B.download){updState="nodl";updMsg="This app version cannot download updates by itself.";render();return}
@@ -119,14 +115,16 @@ async function doUpdate(){
     if(updState!=="perm"){
       if(!updHooked){updHooked=true;B.addListener("progress",e=>{updPct=e.pct;render()})}
       updState="dl";updPct=0;updSlow=false;updMsg="Starting download...";render();
-      setTimeout(()=>{if(updState==="dl"&&updPct===0){updSlow=true;updMsg="Still at 0%. Use the browser download below if it does not move.";render()}},20000);
-      await B.download({url:APK_URL});
+      setTimeout(()=>{if(updState==="dl"&&updPct===0){updSlow=true;updMsg="Still starting. This can take a moment on a slow connection.";render()}},20000);
+      let dlOk=true;
+      try{await B.download({url:APK_URL})}catch(_){dlOk=false}
+      if(!dlOk){updState="err";updSlow=false;updMsg="The download did not finish. Check your connection and tap Retry.";render();return}
       updMsg="Download finished. Opening the installer...";render();
     }
     const r=await B.install();
     if(r&&r.needsPermission){updState="perm";updMsg="Android needs your OK to install from this app. Allow it, come back and tap Install."}
     else{updState="idle";updSlow=false;updMsg="Installer opened. Tap Install in it. Nothing opened? Tap Update the app again."}
-  }catch(e){updState="err";updMsg="Failed: "+((e&&e.message)||e)}
+  }catch(e){updState="err";updMsg="Could not open the installer. Tap Retry."}
   render();
 }
 async function checkUpdate(manual){
@@ -167,7 +165,9 @@ async function reportApp(){
 }
 function hookFg(){
   try{const P=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.PushNotifications;
-    if(P&&!window.__fgHooked){window.__fgHooked=1;P.addListener("pushNotificationReceived",n=>showBanner(n&&n.title,n&&n.body))}}catch(_){}
+    if(P&&!window.__fgHooked){window.__fgHooked=1;P.addListener("pushNotificationReceived",n=>showBanner(n&&n.title,n&&n.body));
+      P.addListener("pushNotificationActionPerformed",a=>{const n=(a&&a.notification)||{};const t=String(n.title||(n.data&&n.data.title)||"");
+        if(/update available/i.test(t)){tab="settings";settingsPage="version";render();window.scrollTo(0,0);checkUpdate(true)}})}}catch(_){}
 }
 function showBanner(title,body){
   try{
@@ -180,21 +180,22 @@ function showBanner(title,body){
   }catch(_){}
 }
 async function disablePush(){
+  // Switch off at once on this phone. The server copy is updated in the background, because a slow
+  // connection must not hold the toggle (a redraw while waiting used to flip it back on).
+  pushState="off";localStorage.setItem("pushOn","0");render();
   try{
     const P=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.PushNotifications;
     if(!P&&"serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe()}catch(_){}}
-    await setDoc(doc(db,"people",slug(me)),{fcm:[],webSubs:[]},{merge:true});
-    pushState="off";localStorage.setItem("pushOn","0");
-  }catch(e){err="Could not turn off notifications: "+(e.message||e)}
-  render();
+    setDoc(doc(db,"people",slug(me)),{fcm:[],webSubs:[]},{merge:true}).catch(()=>{});
+  }catch(_){}
 }
 async function enablePush(){
-  err="";
+  err="";const prevPush=localStorage.getItem("pushOn");localStorage.setItem("pushOn","1");
   try{
     const P=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.PushNotifications;
     if(P){
       const r=await P.requestPermissions();
-      if(r.receive!=="granted"){err="Notifications are blocked. Allow them in the phone's app settings.";render();return}
+      if(r.receive!=="granted"){if(prevPush===null)localStorage.removeItem("pushOn");else localStorage.setItem("pushOn",prevPush);err="Notifications are blocked. Allow them in the phone's app settings.";render();return}
       P.addListener("registration",t=>saveDevice("fcm",t.value));
       hookFg();
       P.addListener("registrationError",e=>{err="Push setup failed: "+JSON.stringify(e);render()});
@@ -207,7 +208,7 @@ async function enablePush(){
       await saveDevice("webSubs",JSON.stringify(sub));
     }
     pushState="on";localStorage.setItem("pushOn","1");
-  }catch(e){err="Could not turn on notifications: "+(e.message||e)}
+  }catch(e){if(prevPush===null)localStorage.removeItem("pushOn");else localStorage.setItem("pushOn",prevPush);err="Could not turn on notifications: "+(e.message||e)}
   render();
 }
 const HOURS=[16,17,18,19,20];
@@ -223,28 +224,48 @@ function myOpenDays(){
     if(kind(s)==="single"&&assignee(s)===me&&!isDone(s)&&!swaps.some(w=>w.status==="open"&&w.from===me&&w.date===s))out.push(s)}
   return out;
 }
+function pwf(id,ph,ac){return `<div class="pw"><input id="${id}" type="password" placeholder="${ph}" autocomplete="${ac}"><button type="button" class="eye" data-eye="${id}" aria-label="Show password">&#128065;</button></div>`}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-eye]");if(!b)return;e.preventDefault();const i=document.getElementById(b.dataset.eye);if(!i)return;const show=i.type==="password";i.type=show?"text":"password";b.classList.toggle("on",show);b.setAttribute("aria-label",show?"Hide password":"Show password")});
+const ini=n=>(n||"").split(" ").map(w=>w[0]||"").join("").slice(0,2).toUpperCase();
+function weekStrip(t){
+  const start=dayNum(t)-dowOf(t),L=["S","M","T","W","T","F","S"];let c="",total=0,got=0;
+  for(let i=0;i<7;i++){
+    const s=fromNum(start+i),k=kind(s),d=isDone(s),isT=s===t,past=dayNum(s)<dayNum(t);
+    let cls="wd",inner="";
+    if(k==="shabbat"){cls+=" sh";inner="&middot;"}
+    else{total++;if(d){got++;cls+=" ok";inner="&#10003;"}else if(past){cls+=" miss";inner="&times;"}else inner=k==="everyone"?"All":ini(assignee(s))}
+    if(isT)cls+=" now";
+    c+=`<div class="${cls.indexOf("wd")>=0?"wcol":""}"><span class="wl">${L[i]}</span><span class="${cls}">${inner}</span></div>`;
+  }
+  return {html:`<div class="wk">${c}</div>`,got,total};
+}
+function streakOf(t){
+  let n=0,i=isDone(t)?0:1;
+  for(let guard=0;guard<400;guard++,i++){const s=fromNum(dayNum(t)-i);const k=kind(s);if(k==="shabbat")continue;if(isDone(s))n++;else break}
+  if(isDone(t)&&kind(t)!=="shabbat")n++;
+  return n;
+}
 function viewToday(){
   const t=todayStr(),k=kind(t),who=assignee(t),done=isDone(t),mine=k==="single"&&who===me;
   const sf=days[t]&&days[t].swappedFrom;
-  let h=hi()+`<h1>Today, ${fmt(t)}</h1><div class="card hero">`;
+  let h=hi()+`<h1>Today, ${fmt(t)}</h1><div class="card hero full">`;
   if(k==="shabbat")h+=`<div class="big">Shabbat</div><div class="sub">No cleaning today. Everyone cleans after Shabbat ends.</div>`;
   else{
     h+=`<div class="sub">On duty today</div><div class="big">${k==="everyone"?"Everyone":full(who)}</div>`;
     if(k==="single"&&sf&&sf!==who)h+=`<div class="sub">&#8644; swapped from ${full(sf)}</div>`;
     if(mine)h+=`<div class="sub">That's you.</div>`;
-    if(done&&days[t].doneBy===me)h+=`<div class="cheer">&#127881; Congratulations, thank you!</div>`;
-    h+=done?(days[t].doneBy===me?`<div class="status ok">&#10003; ${full(me)} cleaned today</div>`:`<div class="status ok">Done by ${full(days[t].doneBy)}</div>`):`<div class="status bad">Not done yet</div>`;
+    if(done&&days[t].doneBy===me)h+=`<div class="cheer">&#127881; Congratulations, and thank you!</div>`;
+    h+=done?`<div class="status ok">&#10003; Done</div>${days[t].doneBy===me?"":`<div class="sub who">${full(days[t].doneBy)} cleaned today</div>`}`:`<div class="status bad">Not done yet</div>`;
     if(done&&k==="single"&&days[t].doneBy!==who)h+=`<div class="sub">Scheduled: ${full(who)}</div>`;
     if(done)h+=(k==="everyone"||mine||days[t].doneBy===me)?`<button class="sm" id="undo">Undo</button>`:"";
     else if(k==="everyone"||mine)h+=`<div class="slide" id="slide"><div class="slabel">Slide to ${k==="everyone"?"say you cleaned":"mark done"}</div><div class="thumb" id="thumb">&#10140;</div></div>`;
     if(!done&&mine)h+=`<button class="ghost" id="swap">Can't today? Ask for a swap</button>`;
   }
+  {const o=localStorage.getItem("todayOpt")||"C",w=weekStrip(t),st=streakOf(t);
+   let x="";
+   if(o==="A"||o==="C")x+=`<div class="wkt">This week</div>${w.html}`;
+      if(x)h+=`<div class="extra">${x}</div>`}
   h+=`</div>`;
-  h+=`<h2>Coming up</h2>`;
-  for(let i=1;i<=7;i++){
-    const s=fromNum(dayNum(t)+i),kk=kind(s),w=assignee(s),f=days[s]&&days[s].swappedFrom;
-    h+=`<div class="card row ${kk==="single"&&w===me?"me":""}"><div>${fmt(s)}</div><b>${kk==="single"?(w===me?"You":w):kk==="everyone"?"Everyone":"Shabbat"}</b>${kk==="single"&&f&&f!==w?`<div class="sub" style="width:100%">&#8644; swapped from ${f===me?"you":full(f)}</div>`:""}</div>`;
-  }
   return h;
 }
 function viewCal(){
@@ -252,18 +273,19 @@ function viewCal(){
   const [y,m]=viewMonth.split("-").map(Number);
   let h=`<h1>${MONTHS[m-1]} ${y}</h1><div class="row"><button class="sm" id="pm">Previous</button><button class="sm" id="nm">Next</button></div><div class="grid">`;
   h+=DOW.map(d=>`<div class="dow">${d}</div>`).join("");
+  const dk=Object.keys(days).filter(x=>days[x]&&days[x].done).sort(),floor=dk[0]||t;
   const first=`${viewMonth}-01`,lead=dowOf(first),dim=new Date(Date.UTC(y,m,0)).getUTCDate();
   for(let i=0;i<lead;i++)h+=`<div></div>`;
   for(let d=1;d<=dim;d++){
-    const s=`${viewMonth}-${String(d).padStart(2,"0")}`,k=kind(s),past=s<t,done=isDone(s);
+    const s=`${viewMonth}-${String(d).padStart(2,"0")}`,k=kind(s),past=s<t,done=isDone(s),miss=past&&!done&&k!=="shabbat"&&s>=floor;
     const sw=days[s]&&days[s].swappedFrom&&days[s].swappedFrom!==assignee(s)?"&#8644;":"";
     const by=done&&k==="single"&&days[s].doneBy&&days[s].doneBy!==assignee(s)?"<br>by "+full(days[s].doneBy).split(" ")[0]:"";
     const label=sw+(k==="single"?(assignee(s)===me?"You":`<span class="shab">${assignee(s).startsWith("Ari")?assignee(s):assignee(s).split(" ")[0]}</span>`):k==="everyone"?"All":"<span class=\"shab\">Shabbat</span>");
-    const cls=["cell",s===t?"today":"",done?"done":"",k==="shabbat"?"off":"",(k==="single"&&assignee(s)===me)?"mine":""].join(" ");
+    const cls=["cell",s===t?"today":"",done?"done":"",miss?"miss":"",k==="shabbat"?"off":"",(k==="single"&&assignee(s)===me)?"mine":""].join(" ");
     h+=`<div class="cell ${cls}"><b>${d}</b>${label}${done?"<br>done":""}</div>`;
   }
   h+=`</div>`;
-  h+=`<div class="card"><div class="sub"><span class="pill ok">Green</span> done &nbsp; &#8644; swapped<br>Friday: everyone cleans. Motzaei Shabbat: everyone cleans.</div></div>`;
+  h+=`<div class="card"><div class="sub"><span class="pill ok">Green</span> done &nbsp; <span class="pill bad">Red</span> not done &nbsp; &#8644; swapped<br>Friday: everyone cleans. Motzaei Shabbat: everyone cleans.</div></div>`;
   return h;
 }
 function viewSwaps(){
@@ -305,7 +327,7 @@ function viewSettings(){
     <button class="setout" id="out">Sign out</button><p style="text-align:center;font-size:13px;color:var(--mute);margin-top:18px">by Little Rocket</p>`;
   const titles={password:"Change password",notifications:"Notifications",version:"Version & updates",test:"Test notification"};
   let h=`<button class="setback" id="setback">‹ Settings</button><h1>${titles[settingsPage]||"Settings"}</h1>`;
-  if(settingsPage==="password")h+=`<p class="sub">Use at least 8 characters for your new password.</p><input id="pw0" type="password" placeholder="Current password" autocomplete="current-password"><input id="pw1" type="password" placeholder="New password" autocomplete="new-password"><input id="pw2" type="password" placeholder="New password again" autocomplete="new-password"><button class="pri" id="pwgo">Save new password</button>${pwMsg?`<p class="sub" id="pwmsg">${pwMsg}</p>`:""}`;
+  if(settingsPage==="password")h+=`<p class="sub">Use at least 8 characters for your new password.</p>${pwf("pw0","Current password","current-password")}${pwf("pw1","New password","new-password")}${pwf("pw2","New password again","new-password")}<button class="pri" id="pwgo">Save new password</button>${pwMsg?`<p class="sub" id="pwmsg">${pwMsg}</p>`:""}`;
   if(settingsPage==="notifications")h+=`<div class="setgroup"><label class="setrow" for="notiftoggle"><span>Notifications</span><span class="switch"><input type="checkbox" id="notiftoggle" ${pushState==="on"?"checked":""}><span class="slider"></span></span></label><div class="settimes ${pushState==="on"?"":"off"}"><div class="sub">If your clean day is not done, remind you at:</div><div class="chips">${chips(hoursOf(p))}</div></div></div><p class="sub" style="margin:8px 4px 0">Changes save automatically. You also get a 9:30 morning message on your clean day. No notifications from Friday candle lighting until Shabbat ends.</p>`;
   if(settingsPage==="version")h+=`<p>${curBuild?"Installed: build "+curBuild:"Version info appears in the Android app."}</p><button id="chk">Check for updates</button><p class="sub" id="chkmsg">${chkMsg}</p><h2 class="setlabel">CONNECTION</h2><div class="card"><div class="sub">Start-up: ${Object.keys(TM).length?Object.entries(TM).map(([k,v])=>k+" "+v).join(", "):"no data yet"}</div><button id="net" ${netBusy?"disabled":""}>Connection check</button>${netLines?`<div class="sub" id="netout" style="user-select:text;-webkit-user-select:text;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;margin-top:8px">${netLines.join("\n")}</div>`:""}</div>`;
   if(settingsPage==="test"&&LN)h+=`<p class="sub">Shows a notification made by this phone after 1 minute. Put the app in the background after tapping.</p><button class="pri" id="ltest">Test notification</button><p class="sub" id="ltmsg"></p>`;
@@ -322,11 +344,11 @@ function viewAuth(){
   if(authMode==="new"){
     h+=`<input type="hidden" id="an" value="${pickedName}"><button class="picker" id="pick" type="button"><span>${pickedName||"Choose your name"}</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>`;
     h+=`<input id="au" type="text" placeholder="Create a username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20">`;
-    h+=`<input id="ap" type="password" placeholder="Create a password (8+ characters)" autocomplete="new-password">`;
-    h+=`<input id="ap2" type="password" placeholder="Repeat password" autocomplete="new-password">`;
+    h+=`${pwf("ap","Create a password (8+ characters)","new-password")}`;
+    h+=`${pwf("ap2","Repeat password","new-password")}`;
   }else{
     h+=`<input id="au" type="text" placeholder="Username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">`;
-    h+=`<input id="ap" type="password" placeholder="Password" autocomplete="current-password">`;
+    h+=`${pwf("ap","Password","current-password")}`;
   }
   h+=`<button class="pri" id="go">${authMode==="new"?"Create my login":"Sign in"}</button></div>`;
   return h;
@@ -456,7 +478,6 @@ function render(){
   if(q("#notiftoggle"))q("#notiftoggle").onchange=e=>{const t=e.target;if(t.dataset.busy)return;t.dataset.busy="1";(t.checked?enablePush():disablePush()).finally(()=>{delete t.dataset.busy})};
   if(q("#push"))q("#push").onclick=enablePush;
   if(q("#upd"))q("#upd").onclick=doUpdate;
-  if(q("#updweb"))q("#updweb").onclick=openApkInBrowser;
   if(q("#chk"))q("#chk").onclick=()=>checkUpdate(true);
   if(q("#net"))q("#net").onclick=netCheck;
   el.querySelectorAll("[data-set]").forEach(b=>b.onclick=()=>{settingsPage=b.dataset.set;pwMsg="";err="";render();window.scrollTo(0,0)});
