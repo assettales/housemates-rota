@@ -1,6 +1,6 @@
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,deleteUser,updatePassword,reauthenticateWithCredential,EmailAuthProvider} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {NAMES,slug,dayNum,fromNum,dowOf,baseAssignee,kind} from "./rota.js?v=7";
+import {NAMES,slug,dayNum,fromNum,dowOf,baseAssignee,kind} from "./rota.js?v=8";
 import {initializeFirestore,persistentLocalCache,collection,doc,onSnapshot,setDoc,addDoc,writeBatch,arrayUnion,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const cfg={apiKey:"AIzaSyDrCjDE0P4Q0jsYTr91vk9B1sjpMX9iyJ4",authDomain:"clean-rota-adira.firebaseapp.com",projectId:"clean-rota-adira",storageBucket:"clean-rota-adira.firebasestorage.app",messagingSenderId:"41349612599",appId:"1:41349612599:web:f850466111ce0463a2abb2"};
@@ -139,6 +139,15 @@ function showBanner(title,body){
     setTimeout(()=>{if(d.parentNode)d.remove()},10000);
   }catch(_){}
 }
+async function disablePush(){
+  try{
+    const P=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.PushNotifications;
+    if(!P&&"serviceWorker" in navigator){try{const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe()}catch(_){}}
+    await setDoc(doc(db,"people",slug(me)),{fcm:[],webSubs:[]},{merge:true});
+    pushState="off";localStorage.setItem("pushOn","0");
+  }catch(e){err="Could not turn off notifications: "+(e.message||e)}
+  render();
+}
 async function enablePush(){
   err="";
   try{
@@ -249,7 +258,6 @@ function viewSwaps(){
 }
 const isAndroid=/Android/i.test(navigator.userAgent);
 const nativeBattery=()=>window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Battery;
-const batteryHelp=()=>`<div class="card"><div class="big" style="font-size:18px">Keep reminders reliable</div><div class="sub">Android can put the app to sleep and block notifications.</div><div class="status" id="battstat" style="font-size:18px">Checking...</div><button class="pri" id="batt">Allow background running</button><button id="battopen">Open battery settings</button><div class="sub" id="battmsg"></div><div class="sub" style="margin-top:8px">If that does not open, do it by hand:</div><ol class="steps"><li>Press and hold the Clean Rota icon, tap <b>App info</b>.</li><li>Tap <b>Battery</b>.</li><li>Choose <b>Unrestricted</b> (on some phones: <b>Don't optimize</b> or <b>No restrictions</b>).</li><li>On Xiaomi, Oppo, Huawei or OnePlus also turn on <b>Autostart</b>.</li></ol></div>`;
 function viewSettings(){
   const p=people[slug(me)]||{};
   const un=(Object.keys(usernames).find(k=>usernames[k].slug===slug(me)))||"";
@@ -257,14 +265,13 @@ function viewSettings(){
   const row=(page,label,value="")=>`<button class="setrow" data-set="${page}"><span>${label}</span><span class="setvalue">${value}<span class="chev">›</span></span></button>`;
   if(!settingsPage)return `<h1>Settings</h1><div class="setidentity"><b>${me}</b>${un?`<span>@${un}</span>`:""}</div>
     <h2 class="setlabel">ACCOUNT</h2><div class="setgroup">${row("password","Change password")}</div>
-    <h2 class="setlabel">PREFERENCES</h2><div class="setgroup">${row("reminders","Reminder times",hoursOf(p).map(fmtH).join(", "))}${row("notifications","Notifications",pushState==="on"?"On":"Off")}</div>
+    <h2 class="setlabel">NOTIFICATIONS</h2><div class="setgroup"><div class="setrow"><span>Notifications</span><label class="switch"><input type="checkbox" id="notiftoggle" ${pushState==="on"?"checked":""}><span class="slider"></span></label></div><div class="settimes ${pushState==="on"?"":"off"}"><div class="sub">If your clean day is not done, remind you at:</div><div class="chips">${chips(hoursOf(p))}</div></div></div>
+    <p class="sub" style="margin:8px 4px 0">Changes save automatically. You also get a 9:30 morning message on your clean day. No notifications from Friday candle lighting until Shabbat ends.</p>
     <h2 class="setlabel">APP</h2><div class="setgroup">${row("version","Version & updates",curBuild?"Build "+curBuild:"")}${LN?row("test","Test notification"):""}</div>
     <button class="setout" id="out">Sign out</button><p style="text-align:center;font-size:13px;color:var(--mute);margin-top:18px">by Little Rocket</p>`;
-  const titles={password:"Change password",reminders:"Reminder times",notifications:"Notifications",version:"Version & updates",test:"Test notification"};
+  const titles={password:"Change password",version:"Version & updates",test:"Test notification"};
   let h=`<button class="setback" id="setback">‹ Settings</button><h1>${titles[settingsPage]||"Settings"}</h1>`;
   if(settingsPage==="password")h+=`<p class="sub">Use at least 8 characters for your new password.</p><input id="pw0" type="password" placeholder="Current password" autocomplete="current-password"><input id="pw1" type="password" placeholder="New password" autocomplete="new-password"><input id="pw2" type="password" placeholder="New password again" autocomplete="new-password"><button class="pri" id="pwgo">Save new password</button>${pwMsg?`<p class="sub" id="pwmsg">${pwMsg}</p>`:""}`;
-  if(settingsPage==="reminders")h+=`<p class="sub">If your clean day is not done, remind you at:</p><div class="chips">${chips(hoursOf(p))}</div><p class="sub">Changes save automatically. You also get a 9:30 morning message on your clean day.</p><p class="sub">No notifications from Friday candle lighting until Shabbat ends.</p>`;
-  if(settingsPage==="notifications")h+=`<p>Notifications on this phone: <b>${pushState==="on"?"On":"Off"}</b></p><p class="sub">For your clean day, reminders and swaps.</p><button class="pri" id="push">${pushState==="on"?"Refresh permission":"Turn on notifications"}</button>`;
   if(settingsPage==="version")h+=`<p>${curBuild?"Installed: build "+curBuild:"Version info appears in the Android app."}</p><button id="chk">Check for updates</button><p class="sub" id="chkmsg">${chkMsg}</p>`;
   if(settingsPage==="test"&&LN)h+=`<p class="sub">Shows a notification made by this phone after 1 minute. Put the app in the background after tapping.</p><button class="pri" id="ltest">Test notification</button><p class="sub" id="ltmsg"></p>`;
   return h;
@@ -377,10 +384,9 @@ function render(){
     return}
   if(me&&peopleLoaded&&!localStorage.getItem("setup_"+slug(me))){
     document.getElementById("nav").hidden=true;
-    el.innerHTML=`<h1>Last step</h1><div class="card"><div class="big" style="font-size:18px">1. Notifications</div><div class="sub">Needed for the 9:30 message, reminders and swaps.</div><button class="${pushState==="on"?"":"pri"}" id="push">${pushState==="on"?"Notifications are on":"Turn on notifications"}</button><div class="sub">On Android this also asks to allow background running, so reminders arrive on time.</div></div>${isAndroid?batteryHelp().replace("Keep reliable","").replace("Keep reminders reliable","2. Battery"):""}<button class="pri" id="fin">${isAndroid?"I did both, finish":"Finish"}</button>`+(err?`<p id="err">${err}</p>`:"");
+    el.innerHTML=`<h1>Last step</h1><div class="card"><div class="big" style="font-size:18px">Notifications</div><div class="sub">Needed for the 9:30 message, reminders and swaps.</div><button class="${pushState==="on"?"":"pri"}" id="push">${pushState==="on"?"Notifications are on":"Turn on notifications"}</button></div><button class="pri" id="fin">Finish</button>`+(err?`<p id="err">${err}</p>`:"");
     el.querySelector("#push").onclick=enablePush;
-    if(isAndroid)setTimeout(battRefresh,0);
-    el.querySelector("#fin").onclick=async()=>{await askBattery(false);localStorage.setItem("setup_"+slug(me),"1");tab="today";render()};
+    el.querySelector("#fin").onclick=async()=>{const r=await askBattery(false);if(r&&r.startsWith&&r.startsWith("err"))err="Could not open the phone's battery dialog. You can allow background running later in the phone's app settings.";localStorage.setItem("setup_"+slug(me),"1");tab="today";render()};
     return}
   el.innerHTML=updateCard()+(tab==="today"?viewToday():tab==="cal"?viewCal():tab==="swaps"?viewSwaps():viewSettings())+(err?`<p id="err">${err}</p>`:"");
   const nav=document.getElementById("nav");nav.hidden=false;
@@ -404,7 +410,7 @@ function render(){
   if(q("#nm"))q("#nm").onclick=()=>{const [y,m]=viewMonth.split("-").map(Number);viewMonth=m===12?`${y+1}-01`:`${y}-${String(m+1).padStart(2,"0")}`;render()};
   el.querySelectorAll("[data-accept]").forEach(b=>b.onclick=()=>acceptSwap(swaps.find(s=>s.id===b.dataset.accept)));
   el.querySelectorAll("[data-cancel]").forEach(b=>b.onclick=()=>cancelSwap(swaps.find(s=>s.id===b.dataset.cancel)));
-  if(q("#battstat"))battRefresh();
+  if(q("#notiftoggle"))q("#notiftoggle").onchange=e=>{if(e.target.checked)enablePush();else disablePush()};
   if(q("#push"))q("#push").onclick=enablePush;
   if(q("#upd"))q("#upd").onclick=doUpdate;
   if(q("#updweb"))q("#updweb").onclick=openApkInBrowser;
@@ -436,11 +442,6 @@ function render(){
   el.querySelectorAll(".chips [data-hall]").forEach(b=>b.onclick=()=>{const cur=hoursOf(people[slug(me)]||{});togg(cur.length===HOURS.length?[HOURS[2]]:HOURS)});
 }
 
-async function battRefresh(){
-  const el=document.getElementById("battstat");if(!el)return;
-  const B=nat();if(!B||!B.status){el.textContent="Update the app to check this";return}
-  try{const r=await B.status();el.textContent=r.unrestricted?"Background running: ON":"Background running: OFF";el.className="status "+(r.unrestricted?"ok":"bad")}catch(e){el.textContent="Could not check"}
-}
 document.addEventListener("click",async e=>{
   const lt=e.target.closest&&e.target.closest("#ltest");
   if(lt){
@@ -456,23 +457,13 @@ document.addEventListener("click",async e=>{
     }catch(x){m.textContent="Could not schedule: "+(x&&x.message||x)}
     return;
   }
-  const bo=e.target.closest&&e.target.closest("#battopen");
-  if(bo){const m=document.getElementById("battmsg");try{await nat().open();if(m)m.textContent="Find Clean Rota, then choose Unrestricted or Don't optimize. Come back here after."}catch(x){if(m)m.textContent="Could not open settings. Use the steps below."}return}
-  const b=e.target.closest&&e.target.closest("#batt");if(!b)return;
-  const m=document.getElementById("battmsg");const say=t=>{if(m)m.textContent=t};
-  const r=await askBattery(true);
-  if(r==="old")say("This installed app is too old to show the permission. Install the latest APK, or follow the steps below.");
-  else if(r==="ok")say("Already allowed. Nothing to do.");
-  else if(r.startsWith("err"))say("Could not open it ("+r.slice(4)+"). Follow the steps below.");
-  else say("Tap Allow in the dialog. If nothing opened, tap Open battery settings.");
-  setTimeout(battRefresh,1500);
 });
 if("serviceWorker" in navigator&&!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()))navigator.serviceWorker.register("sw.js").catch(()=>{});
 onSnapshot(collection(db,"usernames"),s=>{usernames={};s.forEach(d=>usernames[d.id]=d.data());usernamesLoaded=true;render()},()=>{});
 onSnapshot(collection(db,"claims"),s=>{claims={};s.forEach(d=>claims[d.id]=d.data()||true);if(!user)render()},()=>{});
 let unsubs=[];
 let hiddenAt=0;
-document.addEventListener("visibilitychange",()=>{if(document.hidden){hiddenAt=Date.now();tab="today";err="";note=""}else if(user){render();setTimeout(battRefresh,300)}});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){hiddenAt=Date.now();tab="today";err="";note=""}else if(user){render()}});
 window.addEventListener("pagehide",()=>{tab="today"});
 setTimeout(()=>checkUpdate(false),2000);
 setTimeout(()=>{if(me)reportApp()},6000);
