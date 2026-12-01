@@ -265,7 +265,7 @@ function viewSettings(){
   const row=(page,label,value="")=>`<button class="setrow" data-set="${page}"><span>${label}</span><span class="setvalue">${value}<span class="chev">›</span></span></button>`;
   if(!settingsPage)return `<h1>Settings</h1><div class="setidentity"><b>${me}</b>${un?`<span>@${un}</span>`:""}</div>
     <h2 class="setlabel">ACCOUNT</h2><div class="setgroup">${row("password","Change password")}</div>
-    <h2 class="setlabel">NOTIFICATIONS</h2><div class="setgroup"><div class="setrow"><span>Notifications</span><label class="switch"><input type="checkbox" id="notiftoggle" ${pushState==="on"?"checked":""}><span class="slider"></span></label></div><div class="settimes ${pushState==="on"?"":"off"}"><div class="sub">If your clean day is not done, remind you at:</div><div class="chips">${chips(hoursOf(p))}</div></div></div>
+    <h2 class="setlabel">NOTIFICATIONS</h2><div class="setgroup"><label class="setrow" for="notiftoggle"><span>Notifications</span><span class="switch"><input type="checkbox" id="notiftoggle" ${pushState==="on"?"checked":""}><span class="slider"></span></span></label><div class="settimes ${pushState==="on"?"":"off"}"><div class="sub">If your clean day is not done, remind you at:</div><div class="chips">${chips(hoursOf(p))}</div></div></div>
     <p class="sub" style="margin:8px 4px 0">Changes save automatically. You also get a 9:30 morning message on your clean day. No notifications from Friday candle lighting until Shabbat ends.</p>
     <h2 class="setlabel">APP</h2><div class="setgroup">${row("version","Version & updates",curBuild?"Build "+curBuild:"")}${LN?row("test","Test notification"):""}</div>
     <button class="setout" id="out">Sign out</button><p style="text-align:center;font-size:13px;color:var(--mute);margin-top:18px">by Little Rocket</p>`;
@@ -410,7 +410,7 @@ function render(){
   if(q("#nm"))q("#nm").onclick=()=>{const [y,m]=viewMonth.split("-").map(Number);viewMonth=m===12?`${y+1}-01`:`${y}-${String(m+1).padStart(2,"0")}`;render()};
   el.querySelectorAll("[data-accept]").forEach(b=>b.onclick=()=>acceptSwap(swaps.find(s=>s.id===b.dataset.accept)));
   el.querySelectorAll("[data-cancel]").forEach(b=>b.onclick=()=>cancelSwap(swaps.find(s=>s.id===b.dataset.cancel)));
-  if(q("#notiftoggle"))q("#notiftoggle").onchange=e=>{if(e.target.checked)enablePush();else disablePush()};
+  if(q("#notiftoggle"))q("#notiftoggle").onchange=e=>{const t=e.target;if(t.dataset.busy)return;t.dataset.busy="1";(t.checked?enablePush():disablePush()).finally(()=>{delete t.dataset.busy})};
   if(q("#push"))q("#push").onclick=enablePush;
   if(q("#upd"))q("#upd").onclick=doUpdate;
   if(q("#updweb"))q("#updweb").onclick=openApkInBrowser;

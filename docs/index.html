@@ -91,17 +91,20 @@ input:-webkit-autofill{-webkit-box-shadow:0 0 0 100px var(--card) inset;-webkit-
 .setlabel{font-size:12px;letter-spacing:1px;margin:18px 4px 6px}.setgroup{background:var(--card);border:1px solid var(--line);border-radius:15px;overflow:hidden}
 button.setrow{display:flex;align-items:center;justify-content:space-between;gap:12px;border:0;border-bottom:1px solid var(--line);border-radius:0;margin:0;min-height:58px;padding:15px 16px;text-align:left;font-weight:500;background:transparent}
 button.setrow:last-child{border-bottom:0}.setvalue{display:flex;align-items:center;gap:12px;color:var(--mute);font-size:13px;white-space:nowrap;max-width:53%;overflow:hidden}.chev{font-size:23px;font-weight:400;color:var(--mute)}
+div.setrow,label.setrow{display:flex;cursor:pointer;-webkit-tap-highlight-color:transparent;min-height:64px}
 div.setrow{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);margin:0;min-height:58px;padding:15px 16px;font-weight:500}
-.switch{position:relative;width:48px;height:28px;flex:none}
+.switch{position:relative;width:52px;height:30px;flex:none}
 .switch input{opacity:0;width:0;height:0;position:absolute}
 .switch .slider{position:absolute;inset:0;border-radius:99px;background:#cbd5e1;transition:.2s;cursor:pointer}
-.switch .slider:before{content:"";position:absolute;width:22px;height:22px;border-radius:50%;background:#fff;left:3px;top:3px;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.switch .slider:before{content:"";position:absolute;width:24px;height:24px;border-radius:50%;background:#fff;left:3px;top:3px;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
 .switch input:checked+.slider{background:var(--acc)}
-.switch input:checked+.slider:before{transform:translateX(20px)}
+.switch input:checked+.slider:before{transform:translateX(22px)}
 .settimes{padding:12px 16px}
 .settimes.off{opacity:.4;pointer-events:none}
 .cell .shab{font-size:8px;letter-spacing:-.3px;white-space:nowrap}
 button.setout{color:var(--bad);background:transparent;border:0;margin-top:16px;min-height:48px}button.setback{width:auto;border:0;background:transparent;color:var(--acc);padding:5px 0;margin:10px 0 0;min-height:38px;font-weight:500}
+.cell.today{background:var(--acc);border-color:var(--acc);color:var(--accink);box-shadow:0 4px 12px rgba(13,148,136,.35)}
+.cell.today b{color:var(--accink);font-size:13px}.cell.today .shab{color:var(--accink)}
 </style></head><body>
 <div id="app"><div class="splash"><img src="icon.svg?v=7" width="88" height="88" alt=""><div class="spin"></div><div class="sk w60"></div><div class="sk"></div><div class="sk"></div><div class="brand">by Little Rocket</div></div></div>
 <div class="nav" id="nav" hidden></div>
