@@ -39,6 +39,21 @@ public class BatteryPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void notifStatus(PluginCall call) {
+        JSObject r = new JSObject();
+        try {
+            r.put("enabled", androidx.core.app.NotificationManagerCompat.from(getContext()).areNotificationsEnabled());
+            r.put("sdk", Build.VERSION.SDK_INT);
+            if (Build.VERSION.SDK_INT >= 26) {
+                android.app.NotificationManager nm = (android.app.NotificationManager) getContext().getSystemService(Context.NOTIFICATION_SERVICE);
+                android.app.NotificationChannel c = nm == null ? null : nm.getNotificationChannel("rota_alerts");
+                r.put("importance", c == null ? -1 : c.getImportance());
+            }
+        } catch (Exception e) {}
+        call.resolve(r);
+    }
+
+    @PluginMethod
     public void version(PluginCall call) {
         try {
             android.content.pm.PackageInfo pi = getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0);

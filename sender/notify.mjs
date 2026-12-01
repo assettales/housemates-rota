@@ -76,7 +76,7 @@ async function sendTo(names,msg){
       if(tokOwner[t]&&tokOwner[t].k!==slug(n)){log("token owned by another name, skipped for",n);continue}
       if(sentTok.has(t))continue;sentTok.add(t);
       if(DRY){log("DRY fcm",n,title,body);continue}
-      try{await admin.messaging().send({token:t,notification:{title,body},android:{priority:"high"},...(data?{data}:{})})}
+      try{const id=await admin.messaging().send({token:t,notification:{title,body},android:{priority:"high",ttl:10800000,notification:{channelId:"rota_alerts",defaultSound:true,priority:"high"}},...(data?{data}:{})});log("fcm ok",n,String(id).slice(-12))}
       catch(e){log("fcm fail",n,e.code)}
     }
     for(const s of p.webSubs||[]){

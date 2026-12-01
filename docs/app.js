@@ -181,7 +181,8 @@ async function reportApp(){
   try{
     const B=nat();let build=null;
     if(B&&B.version){try{build=(await B.version()).code}catch(_){}}
-    await setDoc(doc(db,"people",slug(me)),{appInfo:{native:!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()),battery:!!B,build,at:Date.now()}},{merge:true});
+    let ns=null;if(B&&B.notifStatus){try{ns=await B.notifStatus()}catch(_){}}
+    await setDoc(doc(db,"people",slug(me)),{appInfo:{native:!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()),battery:!!B,build,notifOn:ns?!!ns.enabled:null,chan:ns&&ns.importance!==undefined?ns.importance:null,sdk:ns&&ns.sdk||null,at:Date.now()}},{merge:true});
   }catch(_){}
 }
 function hookFg(){

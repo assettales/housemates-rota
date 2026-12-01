@@ -1,5 +1,7 @@
 package com.housemates.rota;
 
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.content.res.Configuration;
 import android.os.Build;
 import android.os.Bundle;
@@ -19,6 +21,22 @@ public class MainActivity extends BridgeActivity {
             if (wv != null) wv.getSettings().setTextZoom(100);
         } catch (Exception ignored) {}
         tintStatusBar();
+        makeChannel();
+    }
+
+    // High-importance channel so reminders pop up and sound even when the app is closed.
+    private void makeChannel() {
+        try {
+            if (Build.VERSION.SDK_INT >= 26) {
+                NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                if (nm != null) {
+                    NotificationChannel ch = new NotificationChannel("rota_alerts", "Clean Rota reminders", NotificationManager.IMPORTANCE_HIGH);
+                    ch.setDescription("Reminders, swaps and updates");
+                    ch.enableVibration(true);
+                    nm.createNotificationChannel(ch);
+                }
+            }
+        } catch (Exception ignored) {}
     }
 
     // Status bar takes the app's own background so there is no seam at the top.
