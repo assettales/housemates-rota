@@ -11,7 +11,7 @@
 <style>
 :root{--bg:#f1faf8;--card:#fff;--ink:#0f172a;--mute:#64748b;--acc:#0d9488;--accink:#fff;--ok:#16a34a;--bad:#dc2626;--line:#d7ebe7;--soft:#e3f6f2;--okbg:#dcfce7;--badbg:#fee2e2}
 @media(prefers-color-scheme:dark){:root{--bg:#0c1917;--card:#13262a;--ink:#f1f5f9;--mute:#94a3b8;--acc:#5eead4;--accink:#062b27;--ok:#4ade80;--bad:#f87171;--line:#24403f;--soft:#173532;--okbg:#10361f;--badbg:#3f1519}}
-*{box-sizing:border-box}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}html,body{margin:0;padding:0;max-width:100%;overflow-x:hidden;overscroll-behavior:none}body{touch-action:pan-y}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}html,body{margin:0;padding:0;max-width:100%;overflow-x:hidden}
 body{font:16px/1.45 -apple-system,system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);padding:calc(env(safe-area-inset-top) + 12px) 14px calc(120px + env(safe-area-inset-bottom))}
 h1{font-size:24px;margin:10px 0 10px;letter-spacing:-.3px}h2{font-size:17px;margin:20px 0 8px;color:var(--mute);font-weight:600}
 .hi{margin-top:12px;font-size:14px;color:var(--mute)}.hi b{color:var(--acc)}
@@ -112,7 +112,7 @@ div.setrow,label.setrow{display:flex;align-items:center;justify-content:space-be
 button.setout{color:var(--bad);background:transparent;border:0;margin-top:16px;min-height:48px}button.setback{width:auto;border:0;background:transparent;color:var(--acc);padding:5px 0;margin:10px 0 0;min-height:38px;font-weight:500}
 .cell.today{background:var(--acc);border-color:var(--acc);color:var(--accink);box-shadow:0 4px 12px rgba(13,148,136,.35)}
 .cell.today b{color:var(--accink);font-size:13px}.cell.today .shab{color:var(--accink)}
-html.home,html.home body{height:100dvh;overflow:hidden}
+html.home,html.home body{height:100dvh;overflow:hidden;overscroll-behavior:none;touch-action:none}
 html.home body{display:flex;flex-direction:column;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 html.home #app{flex:1;min-height:0;display:flex;flex-direction:column}
 html.home h1{font-size:20px;margin:2px 0 8px}
