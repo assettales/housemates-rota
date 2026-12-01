@@ -167,7 +167,8 @@ try{
     const b=Number(mm[1]);
     if(state.apkBuild===undefined){log("apk build baseline",b);if(!DRY)await stateRef.set({apkBuild:b},{merge:true})}
     else if(b>state.apkBuild){
-      await sendTo(NAMES,l=>({title:l==="he"?"יש עדכון":"Update available",body:l==="he"?"יצאה גרסה חדשה של Clean Rota. פתחו את האפליקציה כדי לעדכן.":"A new Clean Rota version is ready. Open the app to update.",data:{type:"update"}}));
+      const nEn=String(state.apkNotes||"").trim(),nHe=String(state.apkNotesHe||"").trim();
+      await sendTo(NAMES,l=>({title:l==="he"?"יש עדכון":"Update available",body:(l==="he"?(nHe||nEn?`${nHe||nEn}. פתחו את האפליקציה כדי לעדכן.`:"יצאה גרסה חדשה של Clean Rota. פתחו את האפליקציה כדי לעדכן."):(nEn?`${nEn}. Open the app to update.`:"A new Clean Rota version is ready. Open the app to update.")),data:{type:"update"}}));
       if(!DRY)await stateRef.set({apkBuild:b},{merge:true});
     }
   }
