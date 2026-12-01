@@ -1,6 +1,6 @@
 import admin from "firebase-admin";
 import webpush from "web-push";
-import {FREE,NAMES,slug,fromNum,dayNum,dowOf,baseAssignee,kind} from "../docs/rota.js";
+import {NAMES,slug,fromNum,dayNum,dowOf,baseAssignee,kind} from "../docs/rota.js";
 
 const DRY=process.env.DRY==="1";
 admin.initializeApp({credential:admin.credential.cert(JSON.parse(process.env.FIREBASE_SA))});
@@ -116,7 +116,7 @@ const assignee=dd.assignee||baseAssignee(today);
 
 // 9:30 morning
 if(mins>=570&&mins<840&&!seen(today+":morning")){
-  if(k0==="single"&&assignee&&assignee!==FREE){await sendTo([assignee],"Clean Rota","Today is your clean day, "+assignee.split(" ")[0]+".")}
+  if(k0==="single"&&assignee){await sendTo([assignee],"Clean Rota","Today is your clean day, "+assignee.split(" ")[0]+".")}
   if(k0!=="shabbat")await mark(today+":morning");
 }
 // Friday 1:00 pm: everyone helps clean before Shabbat
@@ -125,7 +125,7 @@ if(k0==="everyone"&&mins>=780&&mins<900&&!seen(today+":friday")){
   await mark(today+":friday");
 }
 // afternoon reminders per person if not done (one or more times)
-if(k0==="single"&&assignee&&assignee!==FREE&&!dd.done){
+if(k0==="single"&&assignee&&!dd.done){
   const p=people[slug(assignee)]||{};
   const hrs=(p.reminderHours&&p.reminderHours.length)?p.reminderHours:[p.reminderHour||18];
   for(const h of hrs){
