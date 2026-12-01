@@ -64,7 +64,7 @@ input{font:inherit;width:100%;min-height:50px;border-radius:14px;border:1px soli
 .hero{background:linear-gradient(135deg,#0d9488,#2b8ad6);color:#fff;border:0;box-shadow:0 10px 28px rgba(13,148,136,.28)}
 .hero .status{display:flex;align-items:center;justify-content:center;gap:10px;font-size:19px;font-weight:700;padding:13px 16px;border-radius:99px;background:rgba(255,255,255,.18);border:1.5px solid rgba(255,255,255,.55);color:#fff;backdrop-filter:blur(6px)}
 .hero .status.bad:before{content:"";width:12px;height:12px;border-radius:50%;background:#ef4444}
-.hero .status.bad{color:#fff}
+.hero .status.bad{color:#fff;background:#f0566e;border-color:#ff8fa0;border-radius:999px;animation:blinkbad 2.4s ease-in-out infinite}.hero .status.bad:before{background:#fff}@keyframes blinkbad{0%,100%{opacity:1}50%{opacity:.45}}@media(prefers-reduced-motion:reduce){.hero .status.bad{animation:none}}
 .hero .status.ok{background:#fff;color:#15803d;border-color:#fff}
 @keyframes pulse{70%{box-shadow:0 0 0 10px rgba(251,191,36,0)}100%{box-shadow:0 0 0 0 rgba(251,191,36,0)}}
 .hero .sub{color:rgba(255,255,255,.82)}.hero .big{color:#fff;font-size:40px;line-height:1.1}.hero .sub.who{font-size:18px;font-weight:600;color:#fff}
