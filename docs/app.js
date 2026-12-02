@@ -657,3 +657,5 @@ onAuthStateChanged(auth,u=>{
 window.__boot=1;try{sessionStorage.removeItem("rr")}catch(_){}
 
 {let lastKey="";setInterval(()=>{const n=new Date(),key=markOpen()+":"+(markOpen()?"":n.getMinutes());if(key!==lastKey){lastKey=key;if(tab==="today"&&!dragging)render()}},20000)}
+
+// CI retry: previous run failed on a transient Maven fetch, no code change.
