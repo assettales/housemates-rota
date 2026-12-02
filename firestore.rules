@@ -154,10 +154,10 @@ service cloud.firestore {
         && request.resource.data.text.size() > 0
         && request.resource.data.text.size() <= 1000;
       allow update: if member() && mySlug() == 'shloimes'
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ownerReply','ownerReplyAt','seen'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ownerReply','ownerReplyAt','ownerSeen'])
         && (!('ownerReply' in request.resource.data) || (request.resource.data.ownerReply is string && request.resource.data.ownerReply.size() <= 1000))
         && (!('ownerReplyAt' in request.resource.data) || request.resource.data.ownerReplyAt is int)
-        && (!('seen' in request.resource.data) || request.resource.data.seen is bool);
+        && (!('ownerSeen' in request.resource.data) || request.resource.data.ownerSeen is bool);
       allow delete: if false;
     }
 
