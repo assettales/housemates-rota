@@ -69,7 +69,7 @@ function toast(s){
 }
 async function markDone(s){
   if(!me){err=tx("Sign in first.");render();return}
-  if(s===todayStr()&&!markOpen()){err=tx("Marking opens at {0}.",fmtH(MARK_FROM));render();return}
+  if(s===todayStr()&&!markOpen()){err=tx("Cleaning duty starts at {0}",fmtH(MARK_FROM));render();return}
   if(kind(s)==="single"&&assignee(s)!==me){err=tx("Only {0} can mark today done.",assignee(s));render();return}
   await setDoc(doc(db,"days",s),{done:true,doneBy:me,doneAt:Date.now()},{merge:true});
 }
