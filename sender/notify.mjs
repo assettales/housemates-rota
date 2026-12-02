@@ -1,11 +1,12 @@
 import admin from "firebase-admin";
 import webpush from "web-push";
+import crypto from "crypto";
 import {NAMES,slug,fromNum,dayNum,dowOf,baseAssignee,kind,RATING,tallyRatings} from "../docs/rota.js";
 
 const DRY=process.env.DRY==="1";
 admin.initializeApp({credential:admin.credential.cert(JSON.parse(process.env.FIREBASE_SA))});
 const db=admin.firestore();
-webpush.setVapidDetails("mailto:assettalesusa@gmail.com",process.env.VAPID_PUBLIC,process.env.VAPID_PRIVATE);
+webpush.setVapidDetails("mailto:363495148+littlerocketapps@users.noreply.github.com",process.env.VAPID_PUBLIC,process.env.VAPID_PRIVATE);
 
 const now=new Date();
 const tz="Asia/Jerusalem";
@@ -13,6 +14,7 @@ const today=new Intl.DateTimeFormat("en-CA",{timeZone:tz}).format(now);
 const hm=new Intl.DateTimeFormat("en-GB",{timeZone:tz,hour:"2-digit",minute:"2-digit",hour12:false}).format(now);
 const mins=Number(hm.slice(0,2))*60+Number(hm.slice(3,5));
 const log=(...a)=>console.log(...a);
+const tag=n=>crypto.createHash("sha256").update(String(n)).digest("hex").slice(0,6);
 
 // Shabbat window from Hebcal (Jerusalem). Fallback: Fri 15:00 to Sat 19:00.
 async function shabbat(){
@@ -83,21 +85,25 @@ const fcmMsg=(t,p,title,body,data,force)=>{
 async function sendTo(names,msg){
   const sentTok=new Set();
   for(const n of names){
-    const p=people[slug(n)];if(!p){log("no device record for",n);continue}
+    const p=people[slug(n)];if(!p){log("no device record for",tag(n));continue}
     let m=typeof msg==="function"?msg(langOf(p)):msg;
     if(Array.isArray(m))m={title:m[0],body:m[1]};
     const title=m.title,body=m.body,data=m.data;
     for(const t of p.fcm||[]){
-      if(tokOwner[t]&&tokOwner[t].k!==slug(n)){log("token owned by another name, skipped for",n);continue}
+      if(tokOwner[t]&&tokOwner[t].k!==slug(n)){log("token owned by another name, skipped for",tag(n));continue}
       if(sentTok.has(t))continue;sentTok.add(t);
-      if(DRY){log("DRY fcm",n,title,body);continue}
-      try{const id=await admin.messaging().send(fcmMsg(t,p,title,body,data));log("fcm ok",n,buildOf(p)>=27?"data":"notif",String(id).slice(-12))}
-      catch(e){log("fcm fail",n,e.code)}
+      if(DRY){log("DRY fcm",tag(n),title,body);continue}
+      try{const id=await admin.messaging().send(fcmMsg(t,p,title,body,data));log("fcm ok",tag(n),buildOf(p)>=27?"data":"notif",String(id).slice(-12))}
+      catch(e){log("fcm fail",tag(n),e.code)}
     }
     for(const s of p.webSubs||[]){
-      if(DRY){log("DRY web",n,title,body);continue}
-      try{await webpush.sendNotification(JSON.parse(s),JSON.stringify({title,body}))}
-      catch(e){log("web fail",n,e.statusCode)}
+      let sub=null;try{sub=JSON.parse(s)}catch(_){}
+      const host=sub&&sub.endpoint?new URL(sub.endpoint).hostname:"";
+      const ok=/^([a-z0-9-]+[.])*push[.]apple[.]com$/.test(host)||host==="fcm.googleapis.com"||host==="updates.push.services.mozilla.com"||host==="notify.windows.com";
+      if(!sub||!ok){log("web sub rejected",tag(n));continue}
+      if(DRY){log("DRY web",tag(n),title,body);continue}
+      try{await webpush.sendNotification(sub,JSON.stringify({title,body}))}
+      catch(e){log("web fail",tag(n),e.statusCode)}
     }
   }
 }
@@ -122,20 +128,6 @@ try{
     }
   }
 }catch(e){console.log("::error::oneshot error "+e.message)}
-
-// read-only registration report, runs when sender/regreport.flag exists
-try{
-  const fs=await import("fs");
-  if(fs.existsSync("regreport.flag")){
-    for(const n of NAMES){
-      const p=people[slug(n)];
-      if(!p){console.log("::notice::reg "+n+": no people doc");continue}
-      const a=p.appInfo||{};
-      const age=a.at?Math.round((Date.now()-a.at)/60000)+" min ago":"never";
-      console.log("::notice::reg "+n+": fcm "+(p.fcm||[]).length+", web "+(p.webSubs||[]).length+", appInfo native="+a.native+" battery="+a.battery+" build="+a.build+" seen "+age+", keys "+Object.keys(p).filter(k=>k!=="fcm"&&k!=="webSubs"&&k!=="fullName").join(","));
-    }
-  }
-}catch(e){console.log("::error::regreport "+e.message)}
 
 const {candle,havdalah}=await shabbat();
 const inShabbat=now>=candle&&now<havdalah;
@@ -192,7 +184,7 @@ try{
 const sw=await db.collection("swaps").get();
 for(const d of sw.docs){
   const s=d.data();
-  if(s.status==="open"&&s.date>=today&&!seen("swap:"+d.id)&&!seen("swap:"+d.id+":"+s.createdAt)){
+  if(s.status==="open"&&/^\d{4}-\d{2}-\d{2}$/.test(s.date||"")&&NAMES.includes(s.from)&&s.date>=today&&!seen("swap:"+d.id)&&!seen("swap:"+d.id+":"+s.createdAt)){
     await sendTo(NAMES.filter(n=>n!==s.from),l=>["Clean Rota",MSG.swap(l,s.from,s.date)]);
     await mark("swap:"+d.id+":"+s.createdAt);
   }
@@ -204,7 +196,7 @@ for(const d of sw.docs){
 const days=await db.collection("days").where("done","==",true).get();
 for(const d of days.docs){
   const v=d.data();
-  if(d.id>=fromNum(dayNum(today)-2)&&!seen("done:"+d.id)){
+  if(d.id>=fromNum(dayNum(today)-2)&&NAMES.includes(v.doneBy)&&!seen("done:"+d.id)){
     await sendTo(NAMES.filter(n=>n!==v.doneBy),l=>["Clean Rota",MSG.done(l,v.doneBy,d.id)]);
     await mark("done:"+d.id);
   }
@@ -220,4 +212,20 @@ for(const d of days.docs){
     }
   }
 }
+// Used invite codes are dead once the claim exists; delete them.
+try{
+  const [claimsSnap,invSnap]=await Promise.all([db.collection("claims").get(),db.collection("invites").get()]);
+  const claimed=new Set(claimsSnap.docs.map(d=>d.id));
+  for(const d of invSnap.docs)if(claimed.has(d.id)){if(!DRY)await d.ref.delete();log("invite used, deleted",tag(d.id))}
+}catch(e){log("invite cleanup failed",e.message)}
+// Pre-provision day docs 30 days out so rules can check the server-written assignee.
+try{
+  for(let i=0;i<=30;i++){
+    const dt=fromNum(dayNum(today)+i);
+    if(kind(dt)==="shabbat")continue;
+    const ref=db.collection("days").doc(dt);
+    const ex=await ref.get();
+    if(!ex.exists){if(!DRY)await ref.set({assignee:baseAssignee(dt)||"*",done:false,doneBy:null,doneAt:null});log("day pre-provisioned",dt)}
+  }
+}catch(e){log("day pre-provision failed",e.message)}
 log("run complete");

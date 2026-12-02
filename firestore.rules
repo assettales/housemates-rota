@@ -1,0 +1,157 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null
+        && request.auth.token.email is string
+        && request.auth.token.email.matches('^[a-z]+@cleanrota[.]app$')
+        && request.auth.token.email.split('@')[0] in
+          ['avrumim','shloimes','sonnyf','aris','mordechaib','mendys','moshev','ariv','menachemk'];
+    }
+    function mySlug() { return request.auth.token.email.split('@')[0]; }
+    function claimData() { return get(/databases/$(database)/documents/claims/$(mySlug())).data; }
+    function member() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/claims/$(mySlug()))
+        && claimData().uid == request.auth.uid;
+    }
+    function myName() { return claimData().name; }
+    function canonical(s) {
+      return s=='avrumim'?'Avrumi M.':s=='shloimes'?'Shloime S.':s=='sonnyf'?'Sonny F.':
+        s=='aris'?'Ari S.':s=='mordechaib'?'Mordechai B.':s=='mendys'?'Mendy S.':
+        s=='moshev'?'Moshe V.':s=='ariv'?'Ari V.':s=='menachemk'?'Menachem K.':'';
+    }
+    function nameList() {
+      return ['Avrumi M.','Shloime S.','Sonny F.','Ari S.','Mordechai B.','Mendy S.','Moshe V.','Ari V.','Menachem K.'];
+    }
+    function isDate(x) { return x is string && x.matches('^\\d{4}-\\d{2}-\\d{2}$'); }
+
+    // Membership: provisioned by the owner; remaining names need a one-time invite code.
+    match /claims/{s} {
+      allow read: if false;
+      allow create: if signedIn() && s == mySlug()
+        && request.resource.data.keys().hasOnly(['name','uid','code'])
+        && request.resource.data.name == canonical(s)
+        && request.resource.data.uid == request.auth.uid
+        && exists(/databases/$(database)/documents/invites/$(s))
+        && get(/databases/$(database)/documents/invites/$(s)).data.code == request.resource.data.code;
+      allow update, delete: if false;
+    }
+    match /invites/{s} { allow read, write: if false; }
+
+    // Username aliases for sign-in; documents contain only the slug.
+    match /usernames/{u} {
+      allow read: if true;
+      allow create: if signedIn()
+        && u.matches('^[a-z0-9._-]{3,20}$')
+        && request.resource.data.keys().hasOnly(['slug','createdAt'])
+        && request.resource.data.slug == mySlug()
+        && (!(u in ['avrumim','shloimes','sonnyf','aris','mordechaib','mendys','moshev','ariv','menachemk']) || u == mySlug())
+        && getAfter(/databases/$(database)/documents/logins/$(mySlug())).data.username == u
+        && (member() || getAfter(/databases/$(database)/documents/claims/$(mySlug())).data.uid == request.auth.uid);
+      allow update, delete: if false;
+    }
+    match /logins/{s} {
+      allow read: if false;
+      allow create: if signedIn() && s == mySlug()
+        && request.resource.data.keys().hasOnly(['username','uid','createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && existsAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username))
+        && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.slug == s;
+      allow update, delete: if false;
+    }
+
+    // Display names, provisioned by the owner only.
+    match /profiles/{s} { allow read: if member(); allow write: if false; }
+
+    // Own device + preference record. Read is tightened to own-doc when the updated app ships.
+    match /people/{s} {
+      allow read: if member();
+      allow write: if member() && s == mySlug()
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['fcm','webSubs','appInfo','reminderHours','reminderHour','lang']);
+    }
+
+    match /state/{d} { allow read: if member() && d == 'notified'; allow write: if false; }
+
+    match /days/{d} {
+      allow read: if member();
+      allow create: if false;
+      allow delete: if false;
+      function markDone() {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done','doneBy','doneAt'])
+          && request.resource.data.done == true
+          && resource.data.done == false
+          && request.resource.data.doneBy == myName()
+          && request.resource.data.doneAt is int
+          && (resource.data.assignee == myName() || resource.data.assignee == '*');
+      }
+      function undoDone() {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done','doneBy','doneAt'])
+          && request.resource.data.done == false
+          && request.resource.data.doneBy == null
+          && request.resource.data.doneAt == null
+          && (resource.data.doneBy == myName() || resource.data.assignee == myName() || resource.data.assignee == '*');
+      }
+      function rate() {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ratings'])
+          && resource.data.done == true
+          && resource.data.doneBy != myName()
+          && request.resource.data.ratings is map
+          && request.resource.data.ratings.diff(resource.data.get('ratings', {})).affectedKeys().hasOnly([mySlug()])
+          && request.resource.data.ratings[mySlug()].keys().hasOnly(['v','t'])
+          && request.resource.data.ratings[mySlug()].v in [-1, 1]
+          && request.resource.data.ratings[mySlug()].t == resource.data.doneAt;
+      }
+      function swapAssign() {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['assignee','swappedFrom'])
+          && request.resource.data.assignee in nameList()
+          && request.resource.data.swappedFrom in nameList()
+          && (request.resource.data.assignee == myName() || request.resource.data.swappedFrom == myName())
+          && resource.data.done == false;
+      }
+      allow update: if member() && (markDone() || undoDone() || rate() || swapAssign());
+    }
+
+    match /swaps/{s} {
+      allow read: if member();
+      allow create: if member()
+        && s == mySlug() + '_' + request.resource.data.date
+        && request.resource.data.keys().hasOnly(['date','from','msg','status','createdAt'])
+        && isDate(request.resource.data.date)
+        && request.resource.data.from == myName()
+        && request.resource.data.msg is string
+        && request.resource.data.msg.size() <= 200
+        && request.resource.data.status == 'open'
+        && request.resource.data.createdAt is int;
+      allow update: if member()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','acceptedBy','swappedWith'])
+        && resource.data.status == 'open'
+        && ((request.resource.data.status == 'accepted'
+             && request.resource.data.acceptedBy == myName()
+             && request.resource.data.from != myName()
+             && isDate(request.resource.data.swappedWith))
+            || (request.resource.data.status == 'cancelled'
+             && resource.data.from == myName()));
+      allow delete: if false;
+    }
+
+    match /feedback/{f} {
+      allow create: if member() && (
+          (request.resource.data.keys().hasOnly(['uid','kind','text','createdAt','build'])
+            && request.resource.data.uid == request.auth.uid
+            && request.resource.data.createdAt == request.time)
+          ||
+          (request.resource.data.keys().hasOnly(['by','kind','text','at','build'])
+            && request.resource.data.by == myName()
+            && request.resource.data.at is int))
+        && request.resource.data.kind in ['bug','feature']
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 1000;
+      allow read, update, delete: if false;
+    }
+
+    match /{document=**} { allow read, write: if false; }
+  }
+}
