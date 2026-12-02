@@ -152,6 +152,10 @@ select option,select optgroup{background:#13262a;color:#f1f5f9}
 input:focus,button:focus-visible,.picker:focus-visible{box-shadow:0 0 0 4px rgba(94,234,212,.25)}
 #sheet{background:rgba(0,0,0,.6)}
 }
+
+.hero .rate{margin-top:8px}.hero .rate .rq{font-size:14px;margin-bottom:6px}.hero .rate button{min-height:40px;padding:6px 4px}.hero .rate .rb{margin-top:4px}.hero .rate button{position:relative;font-size:14px}.hero .rate .rn{position:absolute;top:-8px;right:-3px;min-width:22px;height:22px;line-height:22px;padding:0 5px;border-radius:99px;background:#fff;color:#0f766e;font-size:12px;font-weight:800;box-shadow:0 1px 4px rgba(0,0,0,.25)}.hero .rate button.on .rn{background:#0f766e;color:#fff}
+.hero .status.bad{animation:none}.hero .status.bad.late{animation:blinkbad2 2.4s ease-in-out infinite}@media(prefers-reduced-motion:reduce){.hero .status.bad.late{animation:none}}
+textarea{font:inherit;width:100%;border-radius:14px;border:1px solid var(--line);padding:10px 14px;margin:6px 0;background:var(--card);color:var(--ink);resize:none}.fbk{display:flex;gap:8px;margin:6px 0}.fbk .chip{flex:1}.fbk .chip.on{background:var(--acc);color:var(--accink);border-color:var(--acc)}
 </style></head><body>
 <div id="app"><div class="splash"><img src="icon.svg?v=7" width="88" height="88" alt=""><div class="spin"></div><div class="sk w60"></div><div class="sk"></div><div class="sk"></div><div class="brand">by Little Rocket</div></div></div>
 <div class="nav" id="nav" hidden></div>
@@ -159,5 +163,5 @@ input:focus,button:focus-visible,.picker:focus-visible{box-shadow:0 0 0 4px rgba
 if(rr){var a=document.getElementById("app");if(a)a.innerHTML='<div style="padding:30vh 20px;text-align:center"><p>Could not load the app.</p><button onclick="location.reload()" style="padding:14px 28px;font-size:16px;border-radius:14px;border:0;background:#0d9488;color:#fff">Reload</button></div>';return}
 try{sessionStorage.setItem("rr","1")}catch(e){}
 (async function(){try{var rs=await navigator.serviceWorker.getRegistrations();for(var r of rs)await r.unregister();for(var k of await caches.keys())await caches.delete(k)}catch(e){}location.replace(location.pathname+"?r="+Date.now())})()},10000)</script>
-<script type="module" src="app.js?v=15"></script>
+<script type="module" src="app.js?v=16"></script>
 </body></html>
