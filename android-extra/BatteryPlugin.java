@@ -30,6 +30,33 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 
 @CapacitorPlugin(name = "Battery")
 public class BatteryPlugin extends Plugin {
+    // Tapped-notification extras (rota_*) wait here until the web app asks for them.
+    private static android.os.Bundle pendingTap = null;
+
+    static void stashTap(Intent i) {
+        try {
+            if (i == null || i.getExtras() == null) return;
+            android.os.Bundle ex = i.getExtras();
+            if (ex.getString("rota_type") == null && ex.getString("rota_title") == null) return;
+            pendingTap = ex;
+        } catch (Exception ignored) {}
+    }
+
+    @PluginMethod
+    public void pendingTap(PluginCall call) {
+        JSObject r = new JSObject();
+        try {
+            android.os.Bundle b = pendingTap;
+            if (b != null) {
+                for (String k : b.keySet()) {
+                    if (k.startsWith("rota_")) r.put(k.substring(5), b.getString(k));
+                }
+                pendingTap = null;
+            }
+        } catch (Exception ignored) {}
+        call.resolve(r);
+    }
+
     @PluginMethod
     public void status(PluginCall call) {
         PowerManager pm = (PowerManager) getContext().getSystemService(android.content.Context.POWER_SERVICE);

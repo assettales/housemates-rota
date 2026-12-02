@@ -273,8 +273,8 @@ try{
     }
     if(!DRY)await d.ref.set({reply,replyAt:Date.now(),seen:true},{merge:true});
     log("feedback acknowledged",tag(who.slug),f.kind);
-    await sendTo(["Shloime S."],l=>["Clean Rota",(l==="he"?"משוב חדש מ":"New feedback from ")+first+": "+snip.slice(0,60)]);
-    await sendTo([who.name],l=>({title:"Clean Rota",body:(l==="he"?"תשובה מהצוות: ":"Reply from the team: ")+reply.slice(0,80),data:{type:"feedback"}}));
+    await sendTo(["Shloime S."],l=>({title:"Clean Rota",body:(l==="he"?"משוב חדש מ":"New feedback from ")+first+": "+snip.slice(0,60),data:{type:"feedback",fid:d.id}}));
+    await sendTo([who.name],l=>({title:"Clean Rota",body:(l==="he"?"תשובה מהצוות: ":"Reply from the team: ")+reply.slice(0,80),data:{type:"feedback",fid:d.id}}));
   }
   // Follow-ups: each new user message in a thread gets a team (AI) reply in context, unless the owner already replied after it.
   try{
@@ -298,18 +298,18 @@ try{
           text=await aiReply(fb,lg,first,ctx);
           if(!text)text=lg==="he"?"תודה, קיבלנו את ההודעה שלכם והעברנו אותה לצוות.":"Thanks, we got your message and passed it to the team.";
           if(!DRY)await db.collection("fbmsgs").add({fid,uid:fb.uid,from:"ai",text,at:admin.firestore.Timestamp.now(),notified:true});
-          await sendTo([who.name],l=>({title:"Clean Rota",body:(l==="he"?"תשובה מהצוות: ":"Reply from the team: ")+text.slice(0,80),data:{type:"feedback"}}));
+          await sendTo([who.name],l=>({title:"Clean Rota",body:(l==="he"?"תשובה מהצוות: ":"Reply from the team: ")+text.slice(0,80),data:{type:"feedback",fid}}));
         }
         for(const x of pend)if(!DRY)await x.ref.set({handled:true},{merge:true});
         log("follow-up handled",tag(who.slug),ownerLater?"owner-replied":"ai");
         const snip=String(last.m.text).replace(/\s+/g," ").trim().slice(0,60);
-        await sendTo(["Shloime S."],l=>["Clean Rota",(l==="he"?"תגובה חדשה מ":"New reply from ")+first+": "+snip]);
+        await sendTo(["Shloime S."],l=>({title:"Clean Rota",body:(l==="he"?"תגובה חדשה מ":"New reply from ")+first+": "+snip,data:{type:"feedback",fid}}));
       }
       for(const x of arr.filter(x=>x.m.from==="team"&&!x.m.notified)){
         if(!DRY)await x.ref.set({notified:true},{merge:true});
         if(!DRY)await db.collection("feedback").doc(fid).set({seen:true},{merge:true});
         const snip=String(x.m.text).replace(/\s+/g," ").trim().slice(0,80);
-        await sendTo([who.name],l=>({title:"Clean Rota",body:(l==="he"?"תשובה מהצוות: ":"Reply from the team: ")+snip,data:{type:"feedback"}}));
+        await sendTo([who.name],l=>({title:"Clean Rota",body:(l==="he"?"תשובה מהצוות: ":"Reply from the team: ")+snip,data:{type:"feedback",fid}}));
         log("team msg notified",tag(who.slug));
       }
     }
@@ -324,7 +324,7 @@ try{
     const snip=String(f.ownerReply).replace(/\s+/g," ").trim().slice(0,80);
     if(!DRY)await d.ref.set({ownerNotified:true,seen:true},{merge:true});
     log("owner reply notified",tag(who.slug));
-    await sendTo([who.name],l=>({title:"Clean Rota",body:(l==="he"?"תשובה מהצוות: ":"Reply from the team: ")+snip,data:{type:"feedback"}}));
+    await sendTo([who.name],l=>({title:"Clean Rota",body:(l==="he"?"תשובה מהצוות: ":"Reply from the team: ")+snip,data:{type:"feedback",fid:d.id}}));
   }
 }catch(e){log("feedback ack failed",e.message)}
 log("run complete");

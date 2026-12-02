@@ -18,13 +18,15 @@ public class RotaMessagingService extends MessagingService {
     public void onMessageReceived(RemoteMessage m) {
         Map<String, String> d = m.getData();
         if (d != null && "1".equals(d.get("rota"))) {
-            try { show(d.get("title"), d.get("body")); } catch (Exception ignored) {}
+            try { show(d); } catch (Exception ignored) {}
             return;
         }
         super.onMessageReceived(m);
     }
 
-    private void show(String title, String body) {
+    private void show(Map<String, String> d) {
+        String title = d.get("title");
+        String body = d.get("body");
         Context c = getApplicationContext();
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         if (Build.VERSION.SDK_INT >= 26 && nm != null) {
@@ -46,6 +48,9 @@ public class RotaMessagingService extends MessagingService {
         Intent i = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
         if (i != null) {
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            for (Map.Entry<String, String> e : d.entrySet()) {
+                if (e.getValue() != null) i.putExtra("rota_" + e.getKey(), e.getValue());
+            }
             int fl = Build.VERSION.SDK_INT >= 23 ? (PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE) : PendingIntent.FLAG_UPDATE_CURRENT;
             nb.setContentIntent(PendingIntent.getActivity(c, 0, i, fl));
         }

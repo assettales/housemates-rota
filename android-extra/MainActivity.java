@@ -2,6 +2,7 @@ package com.housemates.rota;
 
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.content.Intent;
 import android.content.res.Configuration;
 import android.os.Build;
 import android.os.Bundle;
@@ -15,6 +16,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(BatteryPlugin.class);
         super.onCreate(savedInstanceState);
+        BatteryPlugin.stashTap(getIntent());
         // Phones with a large system font size otherwise inflate all app text.
         try {
             WebView wv = getBridge().getWebView();
@@ -22,6 +24,12 @@ public class MainActivity extends BridgeActivity {
         } catch (Exception ignored) {}
         tintStatusBar();
         makeChannel();
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        BatteryPlugin.stashTap(intent);
     }
 
     // High-importance channel so reminders pop up and sound even when the app is closed.
