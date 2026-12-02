@@ -191,7 +191,7 @@ async function reportApp(){
 }
 const openTapData=d=>{if(!d)return false;
   if(d.type==="feedback"){tab="set";
-    if(me==="Shloime S."){const f=d.fid&&fbList.find(x=>x.id===d.fid);if(f){openThread=f.id;settingsPage="thread";markThreadSeen(f.id)}else settingsPage="inbox"}
+    if(me==="Shloime S."){const f=d.fid&&fbList.find(x=>x.id===d.fid);if(f){openThread=userKeyOf(f);settingsPage="thread";markUserSeen(openThread)}else settingsPage="inbox"}
     else settingsPage="feedback";
     render();window.scrollTo(0,0);return true}
   if(d.type==="update"||/update available|יש עדכון/i.test(String(d.title||""))){tab="set";settingsPage="version";render();window.scrollTo(0,0);checkUpdate(true);return true}
@@ -390,27 +390,37 @@ const nativeBattery=()=>window.Capacitor&&window.Capacitor.Plugins&&window.Capac
 const fbMs=f=>{const c=f.createdAt;return c&&typeof c.toMillis==="function"?c.toMillis():(typeof c==="number"?c:(f.at||0))};
 const tsMs=v=>v&&typeof v.toMillis==="function"?v.toMillis():(typeof v==="number"?v:0);
 const fbDraft={};let openThread="";
-const threadOf=f=>{const t0=fbMs(f),it=[{from:"user",text:f.text||"",at:t0}];
-  if(f.reply)it.push({from:"team",text:f.reply,at:Number(f.replyAt)||t0+1});
-  if(f.ownerReply)it.push({from:"team",text:f.ownerReply,at:Number(f.ownerReplyAt)||t0+2});
-  fbMsgs.forEach(m=>{if(m.fid===f.id)it.push({from:m.from==="user"?"user":"team",text:m.text||"",at:tsMs(m.at)})});
-  return it.sort((x,y)=>x.at-y.at)};
 const lastUserAt=f=>fbMsgs.reduce((mx,m)=>m.fid===f.id&&m.from==="user"?Math.max(mx,tsMs(m.at)):mx,0);
-const ownerUnseen=f=>unread(f)>0;
 const unread=f=>{const after=fbMsgs.reduce((n,m)=>m.fid===f.id&&m.from==="user"&&tsMs(m.at)>tsMs(f.ownerSeenAt)?n+1:n,0);return f.ownerSeen?after:1+after};
 const lastAct=f=>Math.max(fbMs(f),...fbMsgs.filter(m=>m.fid===f.id).map(m=>tsMs(m.at)),Number(f.replyAt)||0);
-function markThreadSeen(id){if(me!=="Shloime S."||!id)return;const f=fbList.find(x=>x.id===id);if(!f||!unread(f))return;updateDoc(doc(db,"feedback",id),{ownerSeen:true,ownerSeenAt:Math.max(Date.now(),lastUserAt(f)+1)}).catch(()=>{})}
-const inboxList=()=>fbList.slice().sort((a,b)=>lastAct(b)-lastAct(a)).map(f=>{const th=threadOf(f),l=th[th.length-1],u=unread(f);return `<button class="setrow" data-thread="${esc0(f.id)}" style="align-items:flex-start;text-align:start"><span style="min-width:0;flex:1"><span class="sub" style="display:block">${esc0(f.name||f.by||"?")} · ${f.kind==="feature"?tx("Feature request"):tx("Bug")} · ${new Date(lastAct(f)).toLocaleString()}</span><span dir="auto" style="display:block;${u?"font-weight:700":""};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${l.from==="user"?"":tx("Team")+": "}${esc0(l.text)}</span></span>${u?`<span style="background:var(--accent,#0f9d8a);color:#fff;border-radius:11px;min-width:22px;height:22px;line-height:22px;text-align:center;font-size:12px;font-weight:700;padding:0 6px;margin-inline-start:8px;flex:none">${u}</span>`:""}</button>`}).join("");
-const fbRows=(list,owner)=>list.slice().sort((a,b)=>Math.max(fbMs(b),lastUserAt(b))-Math.max(fbMs(a),lastUserAt(a))).map(f=>{
-  const un=owner&&ownerUnseen(f),th=threadOf(f);
-  const nm=owner?esc0(f.name||f.by||"?"):tx("You");
-  const conv=th.map(m=>`<div class="sub" dir="auto" style="margin-top:6px;${m.from==="user"?"":"padding-left:10px;border-left:3px solid var(--line,#cfe6e1)"}"><b>${m.from==="user"?nm:tx("Team")}:</b> <span style="white-space:pre-wrap;${m.from==="user"?"color:var(--ink,inherit);font-size:15px":""}">${esc0(m.text)}</span></div>`).join("");
-  let lu=0;th.forEach((m,i)=>{if(m.from==="user")lu=i});
-  const teamAfter=th.slice(lu+1).some(m=>m.from==="team");
-  const rcpt=owner?"":`<div class="sub" style="margin-top:6px">${(teamAfter||(lu===0&&f.seen))?"✓ "+tx("Seen by the team"):tx("Not seen yet")}</div>`+(th.some(m=>m.from==="team")?"":`<div class="sub">${tx("Thank you, we received your message. A reply will follow shortly.")}</div>`);
-  const att=(typeof f.shot==="string"&&f.shot.startsWith("data:image/jpeg;base64,")?`<button class="chip" data-shot="${esc0(f.id)}" style="margin:6px 6px 6px 0">📎 ${tx("Screenshot")} · ${Math.max(1,Math.round(f.shot.length*0.75/1024))} KB</button>`:"")+(typeof f.logs==="string"&&f.logs?`<details style="margin:6px 0"><summary class="sub">📎 ${tx("App logs")}</summary><pre style="white-space:pre-wrap;word-break:break-all;font-size:11px;max-height:240px;overflow:auto">${esc0(f.logs)}</pre></details>`:"");
-  const box=`<textarea class="fbr" data-fid="${esc0(f.id)}" maxlength="1000" rows="2" placeholder="${tx("Write a reply")}">${esc0(fbDraft[f.id]||"")}</textarea><div style="display:flex;gap:8px;margin-top:6px"><button class="chip on" data-fsend="${esc0(f.id)}">${tx("Send reply")}</button>${owner?`<button class="chip" data-fseen="${esc0(f.id)}">${tx("Mark unread")}</button>`:""}</div>`;
-  return `<div class="card" style="${un?"border-left:4px solid var(--accent,#0f9d8a)":""}"><div class="sub">${un?"● ":""}${owner?esc0(f.name||f.by||"?")+" · ":""}${f.kind==="feature"?tx("Feature request"):tx("Bug")} · ${tx("Build {0}",Number(f.build)||0)}${fbMs(f)?" · "+new Date(fbMs(f)).toLocaleString():""}</div>${att}${conv}${rcpt}${box}</div>`}).join("");
+const userKeyOf=f=>f.uid||("by:"+(f.by||f.name||"?"));
+const userChats=()=>{const g={};fbList.forEach(f=>{const k=userKeyOf(f);(g[k]=g[k]||{key:k,uid:f.uid||"",name:f.name||f.by||"?",docs:[]}).docs.push(f)});return Object.values(g)};
+const chatUnread=g=>g.docs.reduce((n,f)=>n+unread(f),0);
+const chatLastAct=g=>Math.max(...g.docs.map(lastAct));
+const chatItems=g=>{const ids={};g.docs.forEach(f=>ids[f.id]=1);const it=[];
+  g.docs.forEach(f=>{it.push({from:"user",text:f.text||"",at:fbMs(f),shot:f.shot,logs:f.logs,fid:f.id});
+    if(f.reply)it.push({from:"team",text:f.reply,at:Number(f.replyAt)||fbMs(f)+1});
+    if(f.ownerReply)it.push({from:"team",text:f.ownerReply,at:Number(f.ownerReplyAt)||fbMs(f)+2})});
+  fbMsgs.forEach(m=>{if(ids[m.fid])it.push({from:m.from==="user"?"user":"team",text:m.text||"",at:tsMs(m.at)})});
+  return it.sort((x,y)=>x.at-y.at)};
+const initials=n=>String(n||"?").trim().split(/\s+/).map(w=>[...w][0]).filter(Boolean).slice(0,2).join("").toUpperCase();
+function markUserSeen(key){if(me!=="Shloime S."||!key)return;const g=userChats().find(x=>x.key===key);if(!g)return;g.docs.forEach(f=>{if(unread(f))updateDoc(doc(db,"feedback",f.id),{ownerSeen:true,ownerSeenAt:Math.max(Date.now(),lastUserAt(f)+1)}).catch(()=>{})})}
+const chatList=()=>userChats().sort((a,b)=>chatLastAct(b)-chatLastAct(a)).map(g=>{const it=chatItems(g),l=it[it.length-1]||{from:"user",text:""},u=chatUnread(g);
+  return `<button class="setrow" data-chat="${esc0(g.key)}" style="align-items:center;text-align:start"><span style="width:40px;height:40px;border-radius:50%;background:var(--accent,#0f9d8a);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none">${esc0(initials(g.name))}</span><span style="min-width:0;flex:1;margin-inline-start:10px"><span style="display:block;${u?"font-weight:700":""}">${esc0(g.name)}</span><span dir="auto" class="sub" style="display:block;${u?"font-weight:700":""};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${l.from==="user"?"":tx("Team")+": "}${esc0(l.text)}</span></span><span style="flex:none;text-align:end;margin-inline-start:8px"><span class="sub" style="display:block;font-size:11px">${new Date(chatLastAct(g)).toLocaleString()}</span>${u?`<span style="background:var(--accent,#0f9d8a);color:#fff;border-radius:11px;min-width:22px;height:22px;line-height:22px;display:inline-block;text-align:center;font-size:12px;font-weight:700;padding:0 6px">${u}</span>`:""}</span></button>`}).join("");
+const chatView=(g,owner)=>{
+  const it=chatItems(g);
+  const bub=it.map(m=>{
+    const mine=m.from==="user";
+    const att=(typeof m.shot==="string"&&m.shot.startsWith("data:image/jpeg;base64,")?`<button class="chip" data-shot="${esc0(m.fid)}" style="margin:4px 0">📎 ${tx("Screenshot")} · ${Math.max(1,Math.round(m.shot.length*0.75/1024))} KB</button>`:"")+(typeof m.logs==="string"&&m.logs?`<details style="margin:4px 0"><summary class="sub">📎 ${tx("App logs")}</summary><pre style="white-space:pre-wrap;word-break:break-all;font-size:11px;max-height:240px;overflow:auto">${esc0(m.logs)}</pre></details>`:"");
+    return `<div style="max-width:85%;${mine?"margin-inline-start:auto;background:var(--accent,#0f9d8a);color:#fff":"margin-inline-end:auto;background:var(--card,#fff);border:1px solid var(--line,#cfe6e1);color:var(--ink,inherit)"};border-radius:14px;padding:7px 11px;margin:3px 0"><div dir="auto" style="white-space:pre-wrap;font-size:15px">${esc0(m.text)}</div>${att}<div style="font-size:10px;opacity:.65;text-align:end">${new Date(m.at).toLocaleString()}</div></div>`}).join("");
+  let rcpt="";
+  if(!owner){let lu=-1;it.forEach((m,i)=>{if(m.from==="user")lu=i});
+    const teamAfter=lu>=0&&it.slice(lu+1).some(m=>m.from==="team");
+    const d0=lu>=0&&g.docs.find(d=>d.id===it[lu].fid);
+    rcpt=(lu>=0?`<div class="sub" style="margin-top:4px;text-align:end">${(teamAfter||(d0&&d0.ownerSeen))?"✓ "+tx("Seen by the team"):tx("Not seen yet")}</div>`:"")+(it.some(m=>m.from==="team")?"":`<div class="sub">${tx("Thank you, we received your message. A reply will follow shortly.")}</div>`)}
+  const last=g.docs.slice().sort((a,b)=>fbMs(b)-fbMs(a))[0];
+  const box=last&&last.uid?`<textarea class="fbr" data-fid="${esc0(last.id)}" maxlength="1000" rows="2" placeholder="${tx("Write a reply")}">${esc0(fbDraft[last.id]||"")}</textarea><div style="display:flex;gap:8px;margin-top:6px"><button class="chip on" data-fsend="${esc0(last.id)}">${tx("Send reply")}</button>${owner?`<button class="chip" data-fseen="${esc0(last.id)}">${tx("Mark unread")}</button>`:""}</div>`:"";
+  return `<div style="display:flex;flex-direction:column;padding:4px 0">${bub}</div>${rcpt}${box}`};
 function viewSettings(){
   const p=people[slug(me)]||{};
   const un=(Object.keys(usernames).find(k=>usernames[k].slug===slug(me)))||"";
@@ -418,16 +428,16 @@ function viewSettings(){
   if(!settingsPage)return `<h1>${tx("Settings")}</h1><div class="setidentity"><b>${bidi(me)}</b>${un?`<span>@${un}</span>`:""}</div>
     <h2 class="setlabel">${tx("ACCOUNT")}</h2><div class="setgroup">${row("password",tx("Change password"))}</div>
     <h2 class="setlabel">${tx("PREFERENCES")}</h2><div class="setgroup">${row("notifications",tx("Notifications"),pushState==="on"?tx("On"):tx("Off"))}${row("language",tx("Language"),LANGS[lang].name)}</div>
-    <h2 class="setlabel">${tx("APP")}</h2><div class="setgroup">${row("version",tx("Version & updates"),curBuild?tx("Build {0}",curBuild):"")}${row("appearance",tx("Appearance"),themePref()==="dark"?tx("Dark"):themePref()==="light"?tx("Light"):tx("Automatic"))}${row("feedback",tx("Feedback"))}${me==="Shloime S."?row("inbox",tx("Feedback inbox"),fbList.filter(ownerUnseen).length?tx("{0} new",fbList.filter(ownerUnseen).length):""):""}</div>
+    <h2 class="setlabel">${tx("APP")}</h2><div class="setgroup">${row("version",tx("Version & updates"),curBuild?tx("Build {0}",curBuild):"")}${row("appearance",tx("Appearance"),themePref()==="dark"?tx("Dark"):themePref()==="light"?tx("Light"):tx("Automatic"))}${row("feedback",tx("Feedback"))}${me==="Shloime S."?row("inbox",tx("Feedback inbox"),userChats().filter(g=>chatUnread(g)>0).length?tx("{0} new",userChats().filter(g=>chatUnread(g)>0).length):""):""}</div>
     <button class="setout" id="out">${tx("Sign out")}</button><p style="text-align:center;font-size:13px;color:var(--mute);margin-top:18px">by Little Rocket</p>`;
   const titles={password:tx("Change password"),notifications:tx("Notifications"),language:tx("Language"),version:tx("Version & updates"),test:tx("Test notification"),feedback:tx("Feedback"),inbox:tx("Feedback inbox"),thread:tx("Feedback inbox"),appearance:tx("Appearance")};
   let h=`<button class="setback" id="setback">${rtl()?"›":"‹"} ${tx("Settings")}</button><h1>${titles[settingsPage]||tx("Settings")}</h1>`;
   if(settingsPage==="password")h+=`<p class="sub">${tx("Use at least 8 characters for your new password.")}</p>${pwf("pw0",tx("Current password"),"current-password")}${pwf("pw1",tx("New password"),"new-password")}${pwf("pw2",tx("New password again"),"new-password")}<button class="pri" id="pwgo">${tx("Save new password")}</button>${pwMsg?`<p class="sub" id="pwmsg">${pwMsg}</p>`:""}`;
   if(settingsPage==="notifications")h+=`<div class="setgroup"><label class="setrow" for="notiftoggle"><span>${tx("Notifications")}</span><span class="switch"><input type="checkbox" id="notiftoggle" ${pushState==="on"?"checked":""}><span class="slider"></span></span></label><div class="settimes ${pushState==="on"?"":"off"}"><div class="sub">${tx("If your clean day is not done, remind you at:")}</div><div class="chips">${chips(hoursOf(p))}</div></div></div><p class="sub" style="margin:8px 4px 0">${tx("Changes save automatically. You also get a 9:30 morning message on your clean day. No notifications from Friday candle lighting until Shabbat ends.")}</p>`;
   if(settingsPage==="feedback")h+=`<p class="sub">${tx("Found a bug or have an idea? Tell us.")}</p><div class="fbk"><button class="chip ${fbKind==="bug"?"on":""}" data-fk="bug">${tx("Bug")}</button><button class="chip ${fbKind==="feature"?"on":""}" data-fk="feature">${tx("Feature request")}</button></div><textarea id="fbt" maxlength="1000" rows="5" placeholder="${tx("Describe it here")}">${esc0(fbText)}</textarea><div class="sub" style="margin:8px 0">${fbShot?`<img src="${fbShot}" alt="" style="max-height:90px;border-radius:8px;vertical-align:middle"> <button class="chip" id="fbshotx">${tx("Remove screenshot")}</button>`:`<label class="chip" for="fbfile" style="display:inline-block">${tx("Add screenshot (optional)")}</label><input type="file" id="fbfile" accept="image/jpeg,image/png" style="display:none">`}</div><label class="sub" style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" id="fblogs" style="width:22px;height:22px;flex:none;margin:0" ${fbLogs?"checked":""}> ${tx("Attach app logs (optional)")}</label><button id="fbgo" ${fbBusy?"disabled":""}>${tx("Send")}</button>${fbMsg?`<p class="sub">${fbMsg}</p>`:""}`;
-  if(settingsPage==="inbox")h+=fbList.length?`<div class="setgroup">${inboxList()}</div>`:`<p class="sub">${tx("No feedback yet.")}</p>`;
-  if(settingsPage==="thread"){const f=fbList.find(x=>x.id===openThread);h+=f?fbRows([f],true):`<p class="sub">${tx("No feedback yet.")}</p>`}
-  if(settingsPage==="feedback"&&fbList.length)h+=`<h2 class="setlabel">${tx("Your messages")}</h2>`+fbRows(fbList.filter(f=>f.uid===(user&&user.uid)),false);
+  if(settingsPage==="inbox")h+=fbList.length?`<div class="setgroup">${chatList()}</div>`:`<p class="sub">${tx("No feedback yet.")}</p>`;
+  if(settingsPage==="thread"){const g=userChats().find(x=>x.key===openThread);h+=g?chatView(g,true):`<p class="sub">${tx("No feedback yet.")}</p>`}
+  if(settingsPage==="feedback"&&fbList.length){const og=userChats().find(g=>g.uid&&g.uid===(user&&user.uid))||userChats()[0];if(og)h+=`<h2 class="setlabel">${tx("Your messages")}</h2>`+chatView(og,false)}
   if(settingsPage==="version")h+=`<p>${curBuild?tx("Installed: build {0}",curBuild):tx("Version info appears in the Android app.")}</p><button id="chk">${tx("Check for updates")}</button><p class="sub" id="chkmsg">${chkMsg}</p>${updateCard()}`;
   if(settingsPage==="appearance"){const c=themePref();h+=`<div class="setgroup">`+[["auto",tx("Automatic (phone setting)")],["light",tx("Light")],["dark",tx("Dark")]].map(([k,n])=>`<button class="setrow" data-theme="${k}"><span>${n}</span><span class="setvalue">${c===k?"&#10003;":""}</span></button>`).join("")+`</div>`}
   if(settingsPage==="language"){
@@ -638,7 +648,7 @@ function render(){
   };
   if(q("#chk"))q("#chk").onclick=()=>checkUpdate(true);
   el.querySelectorAll("[data-set]").forEach(b=>b.onclick=()=>{settingsPage=b.dataset.set;pwMsg="";err="";render();window.scrollTo(0,0)});
-  el.querySelectorAll("[data-thread]").forEach(b=>b.onclick=()=>{openThread=b.dataset.thread;settingsPage="thread";markThreadSeen(openThread);render();window.scrollTo(0,0)});
+  el.querySelectorAll("[data-chat]").forEach(b=>b.onclick=()=>{openThread=b.dataset.chat;settingsPage="thread";markUserSeen(openThread);render();window.scrollTo(0,0)});
   if(q("#setback"))q("#setback").onclick=()=>{settingsPage=settingsPage==="thread"?"inbox":"";openThread="";pwMsg="";err="";render();window.scrollTo(0,0)};
   if(q("#pwopen"))q("#pwopen").onclick=()=>{pwOpen=true;pwMsg="";render()};
   if(q("#pwcancel"))q("#pwcancel").onclick=()=>{pwOpen=false;pwMsg="";render()};
@@ -659,7 +669,7 @@ function render(){
     }
     render();
   };
-  if(q("#out"))q("#out").onclick=()=>signOut(auth);
+  if(q("#out"))q("#out").onclick=()=>{try{localStorage.removeItem("lastUser")}catch(_){ }signOut(auth)};
   el.querySelectorAll("[data-theme]").forEach(b=>b.onclick=()=>{localStorage.setItem("theme",b.dataset.theme);applyTheme();render()});
   el.querySelectorAll("[data-lang]").forEach(b=>b.onclick=()=>{chooseLang(b.dataset.lang)});
   const togg=arr=>{if(!arr.length){err=tx("Keep at least one time.");render();return}err="";saveHours(arr)};
@@ -702,9 +712,9 @@ function startSession(u){
   listen("days",s=>{if(!(s.metadata&&s.metadata.fromCache)){daysLoaded=true;daysNet=true}else if(s.size>0)daysLoaded=true;days={};tmark("days",s.metadata&&s.metadata.fromCache?" (saved copy)":" (network)");s.forEach(d=>days[d.id]=d.data());try{localStorage.setItem("cr_days",JSON.stringify(days))}catch(e){}renderSoon()});
   listen("swaps",s=>{swaps=s.docs.map(d=>({id:d.id,...d.data()}));try{localStorage.setItem("cr_swaps",JSON.stringify(swaps))}catch(e){}renderSoon()});
   {const go=()=>{if(!alive)return;let un=()=>{};const ref=me==="Shloime S."?collection(db,"feedback"):query(collection(db,"feedback"),where("uid","==",u.uid));
-    un=onSnapshot(ref,s=>{fbList=s.docs.map(d=>({id:d.id,...d.data()}));if(settingsPage==="thread"&&tab==="set")markThreadSeen(openThread);renderSoon()},e=>{un();if(alive)setTimeout(go,3000)});unsubs.push(()=>un())};go()}
+    un=onSnapshot(ref,s=>{fbList=s.docs.map(d=>({id:d.id,...d.data()}));if(settingsPage==="thread"&&tab==="set")markUserSeen(openThread);renderSoon()},e=>{un();if(alive)setTimeout(go,3000)});unsubs.push(()=>un())};go()}
   {const go=()=>{if(!alive)return;let un=()=>{};const ref=me==="Shloime S."?collection(db,"fbmsgs"):query(collection(db,"fbmsgs"),where("uid","==",u.uid));
-    un=onSnapshot(ref,s=>{fbMsgs=s.docs.map(d=>({id:d.id,...d.data()}));if(settingsPage==="thread"&&tab==="set")markThreadSeen(openThread);renderSoon()},e=>{un();if(alive)setTimeout(go,3000)});unsubs.push(()=>un())};go()}
+    un=onSnapshot(ref,s=>{fbMsgs=s.docs.map(d=>({id:d.id,...d.data()}));if(settingsPage==="thread"&&tab==="set")markUserSeen(openThread);renderSoon()},e=>{un();if(alive)setTimeout(go,3000)});unsubs.push(()=>un())};go()}
   listen("profiles",s=>{profiles={};s.forEach(d=>profiles[d.id]=d.data());try{localStorage.setItem("cr_profiles",JSON.stringify(profiles))}catch(e){}renderSoon()});
   const listenDoc=(id,cb)=>{
     const go=()=>{
@@ -727,6 +737,8 @@ onAuthStateChanged(auth,u=>{
     if(sessUid===u.uid){user=u;authReady=true;return}
     startSession(u);
   }else{
+    let c=null;try{c=JSON.parse(localStorage.getItem("lastUser")||"null")}catch(_){}
+    if(!navigator.onLine&&c&&c.uid&&sessUid===c.uid){console.log("offline: keeping the saved-login session, rendering from cache");authReady=true;render();return}
     try{localStorage.removeItem("lastUser")}catch(_){}
     clearSession();render();
   }
