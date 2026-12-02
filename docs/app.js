@@ -621,7 +621,7 @@ setTimeout(()=>{if(me)reportApp()},6000);
 let sessUid=null;
 function clearSession(){unsubs.forEach(f=>f());unsubs=[];sessUid=null;user=null;me="";authReady=true;days={};swaps=[];people={};peopleLoaded=false;daysLoaded=false;daysNet=false}
 function startSession(u){
-  unsubs.forEach(f=>f());unsubs=[];tab="today";user=u;me=nameFromEmail(u.email);sessUid=u.uid;authReady=true;days={};swaps=[];people={};peopleLoaded=false;daysLoaded=false;daysNet=false;setTimeout(()=>{if(!daysNet){daysLoaded=true;daysNet=true;renderSoon()}},5000);
+  unsubs.forEach(f=>f());unsubs=[];tab="today";user=u;me=nameFromEmail(u.email);sessUid=u.uid;authReady=true;days={};swaps=[];people={};peopleLoaded=false;daysLoaded=false;daysNet=false;setTimeout(()=>{if(!daysNet){daysLoaded=true;renderSoon()}},5000);
   render();saveLang();
   if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()){hookFg();if(pushState!=="on"&&localStorage.getItem("pushOn")!=="0")setTimeout(enablePush,1500)}
   // A new sign-up creates its name claim a moment after the login. Listeners started before the claim
