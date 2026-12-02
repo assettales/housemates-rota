@@ -1,10 +1,11 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.googleapis.com https://api.github.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d9488">
 <meta name="color-scheme" content="light dark">
-<script>(function(){try{var t=localStorage.getItem("theme")||"auto",d=t==="dark"||(t==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches),r=document.documentElement;if(d)r.setAttribute("data-dark","");var c=document.querySelector('meta[name=color-scheme]');if(c)c.content=d?"dark":"light";var m=document.querySelector('meta[name=theme-color]');if(m)m.content=d?"#0c1917":"#0d9488"}catch(e){}})()</script>
+<script src="boot-theme.js"></script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Clean Rota">
 <link rel="manifest" href="manifest.json">
@@ -169,9 +170,6 @@ html.home .hero.t1 .waitnote{display:none}
 </style></head><body>
 <div id="app"><div class="splash"><img src="icon.svg?v=7" width="88" height="88" alt=""><div class="spin"></div><div class="sk w60"></div><div class="sk"></div><div class="sk"></div><div class="brand">by Little Rocket</div></div></div>
 <div class="nav" id="nav" hidden></div>
-<script>window.__boot=0;setTimeout(function(){if(window.__boot)return;var rr="";try{rr=sessionStorage.getItem("rr")}catch(e){}
-if(rr){var a=document.getElementById("app");if(a)a.innerHTML='<div style="padding:30vh 20px;text-align:center"><p>Could not load the app.</p><button onclick="location.reload()" style="padding:14px 28px;font-size:16px;border-radius:14px;border:0;background:#0d9488;color:#fff">Reload</button></div>';return}
-try{sessionStorage.setItem("rr","1")}catch(e){}
-(async function(){try{var rs=await navigator.serviceWorker.getRegistrations();for(var r of rs)await r.unregister();for(var k of await caches.keys())await caches.delete(k)}catch(e){}location.replace(location.pathname+"?r="+Date.now())})()},10000)</script>
-<script type="module" src="app.js?v=25"></script>
+<script src="boot-watchdog.js"></script>
+<script type="module" src="app.js?v=26"></script>
 </body></html>
