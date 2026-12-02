@@ -26,4 +26,5 @@ jobs:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
           VAPID_PUBLIC: BFYb2nIGmmf4EDvIcDRpFN-TV0Rg8vh3J7APfOxruRKVZlKL1vNICJH6Ylq4jUkNrfwgVFF3J9GV_Bw1OPxYnpk
           VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           DRY: ${{ github.event.inputs.dry }}
