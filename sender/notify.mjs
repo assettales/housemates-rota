@@ -228,4 +228,26 @@ try{
     if(!ex.exists){if(!DRY)await ref.set({assignee:baseAssignee(dt)||"*",done:false,doneBy:null,doneAt:null});log("day pre-provisioned",dt)}
   }
 }catch(e){log("day pre-provision failed",e.message)}
+// Feedback: acknowledge each new message to its sender (written into the feedback doc, shown in the app)
+// and tell the owner. Replies are automatic templates; only docs in the new shape (with uid) are handled.
+try{
+  const [fbSnap,clSnap]=await Promise.all([db.collection("feedback").get(),db.collection("claims").get()]);
+  const byUid={};clSnap.forEach(d=>{const c=d.data();if(c&&c.uid)byUid[c.uid]={slug:d.id,name:c.name}});
+  let n=0;
+  for(const d of fbSnap.docs){
+    const f=d.data();
+    if(f.reply!==undefined||!f.uid||n>=20)continue;
+    const who=byUid[f.uid];if(!who)continue;
+    n++;
+    const lg=langOf(people[who.slug]),first=String(who.name).split(" ")[0];
+    const snip=String(f.text||"").replace(/\s+/g," ").trim().slice(0,100);
+    const kindWord=f.kind==="feature"?(lg==="he"?"בקשת תכונה":"a feature request"):(lg==="he"?"דיווח על באג":"a bug report");
+    const reply=lg==="he"
+      ?`תודה ${first}. הבנתי את זה כ${kindWord}: "${snip}". זה הועבר לשלוים והוא יראה את זה בתיבת המשוב שלו. זו תשובה אוטומטית.`
+      :`Thanks ${first}. I understood this as ${kindWord}: "${snip}". It has been passed to Shloime and he will see it in his feedback inbox. This is an automatic reply.`;
+    if(!DRY)await d.ref.set({reply,replyAt:Date.now()},{merge:true});
+    log("feedback acknowledged",tag(who.slug),f.kind);
+    await sendTo(["Shloime S."],l=>["Clean Rota",(l==="he"?"משוב חדש מ":"New feedback from ")+first+": "+snip.slice(0,60)]);
+  }
+}catch(e){log("feedback ack failed",e.message)}
 log("run complete");
