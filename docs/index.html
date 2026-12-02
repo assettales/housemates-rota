@@ -3,8 +3,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d9488">
-<meta name="theme-color" content="#0c1917" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
+<script>(function(){try{var t=localStorage.getItem("theme")||"auto",d=t==="dark"||(t==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches),r=document.documentElement;if(d)r.setAttribute("data-dark","");var c=document.querySelector('meta[name=color-scheme]');if(c)c.content=d?"dark":"light";var m=document.querySelector('meta[name=theme-color]');if(m)m.content=d?"#0c1917":"#0d9488"}catch(e){}})()</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Clean Rota">
 <link rel="manifest" href="manifest.json">
@@ -12,7 +12,7 @@
 <title>Clean Rota</title>
 <style>
 :root{--bg:#f1faf8;--card:#fff;--ink:#0f172a;--mute:#64748b;--acc:#0d9488;--accink:#fff;--ok:#16a34a;--bad:#dc2626;--line:#d7ebe7;--soft:#e3f6f2;--okbg:#dcfce7;--badbg:#fee2e2}
-@media(prefers-color-scheme:dark){:root{--bg:#0c1917;--card:#13262a;--ink:#f1f5f9;--mute:#94a3b8;--acc:#5eead4;--accink:#062b27;--ok:#4ade80;--bad:#f87171;--line:#24403f;--soft:#173532;--okbg:#10361f;--badbg:#3f1519}}
+html[data-dark]{--bg:#0c1917;--card:#13262a;--ink:#f1f5f9;--mute:#94a3b8;--acc:#5eead4;--accink:#062b27;--ok:#4ade80;--bad:#f87171;--line:#24403f;--soft:#173532;--okbg:#10361f;--badbg:#3f1519}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}html,body{margin:0;padding:0;max-width:100%;overflow-x:hidden}
 body{font:16px/1.45 -apple-system,system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);padding:calc(env(safe-area-inset-top) + 12px) 14px calc(120px + env(safe-area-inset-bottom))}
 h1{font-size:24px;margin:10px 0 10px;letter-spacing:-.3px}h2{font-size:17px;margin:20px 0 8px;color:var(--mute);font-weight:600}
@@ -139,19 +139,21 @@ html.home .hero.t2 .extra{display:none}
 [dir=rtl] .switch input:checked+.slider:before{transform:translateX(-22px)}
 [dir=rtl] .setback{text-align:right}
 [dir=rtl] .chev{display:inline-block}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark}
-select option,select optgroup{background:#13262a;color:#f1f5f9}
-.hero .status.bad{background:#c2305a;border-color:#f58aa4;animation:blinkbad2 2.4s ease-in-out infinite}@keyframes blinkbad2{0%,100%{opacity:1}50%{opacity:.78}}@media(prefers-reduced-motion:reduce){.hero .status.bad{animation:none}}.hero{background:linear-gradient(135deg,#0b524d,#17406f);box-shadow:0 10px 28px rgba(0,0,0,.45)}
-.card,.nav,button.pri{box-shadow:none}
-.status{background:var(--card)}
-.switch .slider{background:#3a5655}
-.switch .slider:before{background:#e2e8f0}
-.switch input:checked+.slider:before{background:#062b27}
-.splash img{box-shadow:none}
-.cell.today{box-shadow:none}
-input:focus,button:focus-visible,.picker:focus-visible{box-shadow:0 0 0 4px rgba(94,234,212,.25)}
-#sheet{background:rgba(0,0,0,.6)}
-}
+html[data-dark]{color-scheme:dark}
+html[data-dark] select option,html[data-dark] select optgroup{background:#13262a;color:#f1f5f9}
+html[data-dark] .hero .status.bad{background:#c2305a;border-color:#f58aa4;animation:blinkbad2 2.4s ease-in-out infinite}
+@keyframes blinkbad2{0%,100%{opacity:1}50%{opacity:.78}}
+@media(prefers-reduced-motion:reduce){html[data-dark] .hero .status.bad{animation:none}}
+html[data-dark] .hero{background:linear-gradient(135deg,#0b524d,#17406f);box-shadow:0 10px 28px rgba(0,0,0,.45)}
+html[data-dark] .card,html[data-dark] .nav,html[data-dark] button.pri{box-shadow:none}
+html[data-dark] .status{background:var(--card)}
+html[data-dark] .switch .slider{background:#3a5655}
+html[data-dark] .switch .slider:before{background:#e2e8f0}
+html[data-dark] .switch input:checked+.slider:before{background:#062b27}
+html[data-dark] .splash img{box-shadow:none}
+html[data-dark] .cell.today{box-shadow:none}
+html[data-dark] input:focus,html[data-dark] button:focus-visible,html[data-dark] .picker:focus-visible{box-shadow:0 0 0 4px rgba(94,234,212,.25)}
+html[data-dark] #sheet{background:rgba(0,0,0,.6)}
 
 .hero .rate{margin-top:8px}.hero .rate .rq{font-size:14px;margin-bottom:6px}.hero .rate button{min-height:40px;padding:6px 4px}.hero .rate .rb{margin-top:4px}.hero .rate button{position:relative;font-size:14px}.hero .rate .rn{position:absolute;top:-8px;right:-3px;min-width:22px;height:22px;line-height:22px;padding:0 5px;border-radius:99px;background:#fff;color:#0f766e;font-size:12px;font-weight:800;box-shadow:0 1px 4px rgba(0,0,0,.25)}.hero .rate button.on .rn{background:#0f766e;color:#fff}
 .hero .status.bad{animation:none}.hero .status.bad.late{animation:blinkbad2 2.4s ease-in-out infinite}@media(prefers-reduced-motion:reduce){.hero .status.bad.late{animation:none}}
@@ -159,6 +161,7 @@ textarea{font:inherit;width:100%;border-radius:14px;border:1px solid var(--line)
 textarea#fbt{border:0;background:var(--soft);border-radius:18px;padding:14px 16px;min-height:130px;line-height:1.4;outline:none;box-shadow:inset 0 0 0 1.5px transparent;transition:box-shadow .15s,background .15s}textarea#fbt::placeholder{color:var(--mute)}textarea#fbt:focus{background:var(--card);box-shadow:inset 0 0 0 2px var(--acc),0 4px 14px rgba(13,148,136,.15)}
 .hero .status.wait{background:rgba(255,255,255,.18);color:#fff;flex-wrap:wrap}.hero .waitnote .wsub{opacity:.8;font-size:14px}html.home .hero.t1 .nxt{display:none}.hero .waitnote{margin-top:10px;text-align:center;color:#fff;font-size:15px;line-height:1.35}.hero .nxt{margin-top:6px;text-align:center;color:rgba(255,255,255,.8);font-size:14px}
 .cell .tl{display:flex;gap:3px;justify-content:center;margin-top:5px}.cell .tl i{font-style:normal;min-width:16px;height:16px;line-height:16px;border-radius:99px;font-size:10px;font-weight:800;text-align:center;padding:0 3px;color:#fff}.cell .tl .u{background:#16a34a}.cell .tl .d{background:#dc2626}.cell.today .tl i{box-shadow:0 0 0 1.5px rgba(255,255,255,.7)}
+html[data-dark] .hero .status.bad{animation:none}html[data-dark] .hero .status.bad.late{animation:blinkbad2 2.4s ease-in-out infinite}@media(prefers-reduced-motion:reduce){html[data-dark] .hero .status.bad.late{animation:none}}
 </style></head><body>
 <div id="app"><div class="splash"><img src="icon.svg?v=7" width="88" height="88" alt=""><div class="spin"></div><div class="sk w60"></div><div class="sk"></div><div class="sk"></div><div class="brand">by Little Rocket</div></div></div>
 <div class="nav" id="nav" hidden></div>
@@ -166,5 +169,5 @@ textarea#fbt{border:0;background:var(--soft);border-radius:18px;padding:14px 16p
 if(rr){var a=document.getElementById("app");if(a)a.innerHTML='<div style="padding:30vh 20px;text-align:center"><p>Could not load the app.</p><button onclick="location.reload()" style="padding:14px 28px;font-size:16px;border-radius:14px;border:0;background:#0d9488;color:#fff">Reload</button></div>';return}
 try{sessionStorage.setItem("rr","1")}catch(e){}
 (async function(){try{var rs=await navigator.serviceWorker.getRegistrations();for(var r of rs)await r.unregister();for(var k of await caches.keys())await caches.delete(k)}catch(e){}location.replace(location.pathname+"?r="+Date.now())})()},10000)</script>
-<script type="module" src="app.js?v=20"></script>
+<script type="module" src="app.js?v=21"></script>
 </body></html>
