@@ -26,13 +26,15 @@ service cloud.firestore {
     }
     function isDate(x) { return x is string && x.matches('^\\d{4}-\\d{2}-\\d{2}$'); }
 
-    // Membership: one of the 9 housemate names, first come first served (create-only, never changed).
+    // Membership: provisioned by the owner; remaining names need a one-time invite code.
     match /claims/{s} {
       allow read: if false;
       allow create: if signedIn() && s == mySlug()
-        && request.resource.data.keys().hasOnly(['name','uid'])
+        && request.resource.data.keys().hasOnly(['name','uid','code'])
         && request.resource.data.name == canonical(s)
-        && request.resource.data.uid == request.auth.uid;
+        && request.resource.data.uid == request.auth.uid
+        && exists(/databases/$(database)/documents/invites/$(s))
+        && get(/databases/$(database)/documents/invites/$(s)).data.code == request.resource.data.code;
       allow update, delete: if false;
     }
     match /invites/{s} { allow read, write: if false; }
@@ -135,9 +137,11 @@ service cloud.firestore {
     }
 
     match /feedback/{f} {
+      allow read: if member() && (mySlug() == 'shloimes' || resource.data.get('uid', '') == request.auth.uid);
       allow create: if member() && (
-          (request.resource.data.keys().hasOnly(['uid','kind','text','createdAt','build'])
+          (request.resource.data.keys().hasOnly(['uid','kind','text','createdAt','build','name'])
             && request.resource.data.uid == request.auth.uid
+            && (!('name' in request.resource.data) || request.resource.data.name == myName())
             && request.resource.data.createdAt == request.time)
           ||
           (request.resource.data.keys().hasOnly(['by','kind','text','at','build'])
@@ -147,7 +151,7 @@ service cloud.firestore {
         && request.resource.data.text is string
         && request.resource.data.text.size() > 0
         && request.resource.data.text.size() <= 1000;
-      allow read, update, delete: if false;
+      allow update, delete: if false;
     }
 
     match /{document=**} { allow read, write: if false; }
