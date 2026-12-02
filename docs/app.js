@@ -319,9 +319,11 @@ function viewCal(){
     const by=done&&k==="single"&&days[s].doneBy&&days[s].doneBy!==assignee(s)?"<br>"+tx("by {0}",bidi(full0(days[s].doneBy).split(" ")[0])):"";
     const label=sw+(k==="single"?(assignee(s)===me?tx("You"):`<span class="shab">${assignee(s).startsWith("Ari")?assignee(s):assignee(s).split(" ")[0]}</span>`):k==="everyone"?tx("All"):"<span class=\"shab\">"+tx("Shabbat")+"</span>");
     const cls=["cell",s===t?"today":"",done?"done":"",miss?"miss":"",k==="shabbat"?"off":"",(k==="single"&&assignee(s)===me)?"mine":""].join(" ");
+    let tally="";
+    if(done&&k==="single"&&days[s].doneBy){const ty=tallyRatings(days[s].ratings,days[s].doneBy,days[s].doneAt);if(ty.up+ty.down)tally=`<div class="tl"><i class="u">${ty.up}</i><i class="d">${ty.down}</i></div>`}
     let sc="";
     if(done&&k==="single"&&days[s].doneBy){const ty=tallyRatings(days[s].ratings,days[s].doneBy,days[s].doneAt);if(ty.up+ty.down)sc=` <span class="sc ${ty.net>0?"up":ty.net<0?"dn":"ze"}">${ty.net>0?"+"+ty.net:ty.net}</span>`}
-    h+=`<div class="cell ${cls}${s===calSel?" sel":""}" data-cal="${s}"><b>${d}</b>${done?"":label}</div>`;
+    h+=`<div class="cell ${cls}${s===calSel?" sel":""}" data-cal="${s}"><b>${d}</b>${done?tally:label}</div>`;
   }
   h+=`</div>`;
   if(calSel&&calSel.slice(0,7)===viewMonth&&kind(calSel)!=="shabbat"){
