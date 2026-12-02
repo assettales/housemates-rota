@@ -159,8 +159,12 @@ html[data-dark] #sheet{background:rgba(0,0,0,.6)}
 .hero .rate{margin-top:8px}.hero .rate .rq{font-size:14px;margin-bottom:6px}.hero .rate button{min-height:40px;padding:6px 4px}.hero .rate .rb{margin-top:4px}.hero .rate button{position:relative;font-size:14px}.hero .rate .rn{position:absolute;top:-8px;right:-3px;min-width:22px;height:22px;line-height:22px;padding:0 5px;border-radius:99px;background:#fff;color:#0f766e;font-size:12px;font-weight:800;box-shadow:0 1px 4px rgba(0,0,0,.25)}.hero .rate button.on .rn{background:#0f766e;color:#fff}
 .hero .status.bad{animation:none}.hero .status.bad.late{animation:blinkbad2 2.4s ease-in-out infinite}@media(prefers-reduced-motion:reduce){.hero .status.bad.late{animation:none}}
 textarea{font:inherit;width:100%;border-radius:14px;border:1px solid var(--line);padding:10px 14px;margin:6px 0;background:var(--card);color:var(--ink);resize:none}.fbk{display:flex;gap:8px;margin:6px 0}.fbk .chip{flex:1}.fbk .chip.on{background:var(--acc);color:var(--accink);border-color:var(--acc)}
-.fbr{border:1.5px solid var(--line);background:var(--card);color:var(--ink);outline:none;font:inherit;transition:border-color .15s,box-shadow .15s}.fbr:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(13,148,136,.18)}
 .chatbar{position:fixed;left:0;right:0;bottom:calc(76px + env(safe-area-inset-bottom));background:var(--bg);padding:8px 12px 6px;z-index:40;box-shadow:0 -4px 14px rgba(15,23,42,.06)}body.kb .chatbar{bottom:0}
+.cbwrap{display:flex;align-items:center;gap:10px}
+.cbmenu{flex:none;width:40px;height:40px;border-radius:50%;background:var(--acc);color:var(--accink);border:0;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+.cbclip{flex:none;width:30px;height:40px;display:flex;align-items:center;justify-content:center;color:var(--ink);cursor:pointer;background:none}
+.fbr{flex:1;border:0;background:transparent;color:var(--ink);outline:none;font:inherit;font-size:16px;min-height:40px;padding:9px 2px;resize:none}.fbr::placeholder{color:var(--mute)}
+.cbsend{flex:none;width:40px;height:40px;border-radius:50%;background:var(--acc);color:var(--accink);border:0;display:flex;align-items:center;justify-content:center;padding:0 0 0 2px;cursor:pointer}
 textarea#fbt{border:0;background:var(--soft);border-radius:18px;padding:14px 16px;min-height:130px;line-height:1.4;outline:none;box-shadow:inset 0 0 0 1.5px transparent;transition:box-shadow .15s,background .15s}textarea#fbt::placeholder{color:var(--mute)}textarea#fbt:focus{background:var(--card);box-shadow:inset 0 0 0 2px var(--acc),0 4px 14px rgba(13,148,136,.15)}
 .hero .status.wait{background:rgba(255,255,255,.18);color:#fff;flex-wrap:wrap}.hero .waitnote .wsub{opacity:.8;font-size:14px}html.home .hero.t1 .nxt{display:none}.hero .waitnote{margin-top:10px;text-align:center;color:#fff;font-size:15px;line-height:1.35}.hero .nxt{margin-top:6px;text-align:center;color:rgba(255,255,255,.8);font-size:14px}
 .cell .tl{display:flex;gap:3px;justify-content:center;margin-top:5px}.cell .tl i{font-style:normal;min-width:16px;height:16px;line-height:16px;border-radius:99px;font-size:10px;font-weight:800;text-align:center;padding:0 3px;color:#fff}.cell .tl .u{background:#16a34a}.cell .tl .d{background:#dc2626}.cell.today .tl i{box-shadow:0 0 0 1.5px rgba(255,255,255,.7)}
@@ -173,5 +177,5 @@ html.home .hero.t1 .waitnote{display:none}
 <div id="app"><div class="splash"><img src="icon.svg?v=7" width="88" height="88" alt=""><div class="spin"></div><div class="sk w60"></div><div class="sk"></div><div class="sk"></div><div class="brand">by Little Rocket</div></div></div>
 <div class="nav" id="nav" hidden></div>
 <script src="boot-watchdog.js"></script>
-<script type="module" src="app.js?v=42"></script>
+<script type="module" src="app.js?v=43"></script>
 </body></html>
