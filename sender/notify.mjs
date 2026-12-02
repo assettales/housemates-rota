@@ -10,7 +10,7 @@ webpush.setVapidDetails("mailto:363495148+littlerocketapps@users.noreply.github.
 
 const now=new Date();
 const tz="Asia/Jerusalem";
-const today=new Intl.DateTimeFormat("en-CA",{timeZone:tz}).format(now);
+const today=new Intl.DateTimeFormat("en-CA",{timeZone:tz}).format(new Date(now.getTime()-8*3600*1000));
 const hm=new Intl.DateTimeFormat("en-GB",{timeZone:tz,hour:"2-digit",minute:"2-digit",hour12:false}).format(now);
 const mins=Number(hm.slice(0,2))*60+Number(hm.slice(3,5));
 const log=(...a)=>console.log(...a);
