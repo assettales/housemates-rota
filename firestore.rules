@@ -154,11 +154,26 @@ service cloud.firestore {
         && request.resource.data.text.size() > 0
         && request.resource.data.text.size() <= 1000;
       allow update: if member() && mySlug() == 'shloimes'
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ownerReply','ownerReplyAt','ownerSeen'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ownerReply','ownerReplyAt','ownerSeen','ownerSeenAt'])
         && (!('ownerReply' in request.resource.data) || (request.resource.data.ownerReply is string && request.resource.data.ownerReply.size() <= 1000))
         && (!('ownerReplyAt' in request.resource.data) || request.resource.data.ownerReplyAt is int)
+        && (!('ownerSeenAt' in request.resource.data) || request.resource.data.ownerSeenAt is number)
         && (!('ownerSeen' in request.resource.data) || request.resource.data.ownerSeen is bool);
       allow delete: if false;
+    }
+
+    match /fbmsgs/{m} {
+      allow read: if member() && (mySlug() == 'shloimes' || resource.data.get('uid', '') == request.auth.uid);
+      allow create: if member()
+        && request.resource.data.keys().hasOnly(['fid','uid','from','text','at'])
+        && request.resource.data.fid is string && request.resource.data.fid.size() > 0
+        && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1000
+        && request.resource.data.at == request.time
+        && exists(/databases/$(database)/documents/feedback/$(request.resource.data.fid))
+        && get(/databases/$(database)/documents/feedback/$(request.resource.data.fid)).data.get('uid', '') == request.resource.data.uid
+        && ((request.resource.data.from == 'user' && request.resource.data.uid == request.auth.uid)
+            || (request.resource.data.from == 'team' && mySlug() == 'shloimes'));
+      allow update, delete: if false;
     }
 
     match /{document=**} { allow read, write: if false; }
