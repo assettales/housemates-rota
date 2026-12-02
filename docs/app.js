@@ -730,7 +730,15 @@ function startSession(u){
 }
 // Firebase only reports the saved login after a network check, which can take very long on a slow
 // or filtered connection. Show the app at once from the last known login; the real result corrects it.
-try{if(window.visualViewport){const vv=window.visualViewport,onVV=()=>{const nv=document.getElementById("nav");if(nv)nv.style.visibility=vv.height<window.innerHeight*0.72?"hidden":""};vv.addEventListener("resize",onVV);vv.addEventListener("scroll",onVV)}}catch(_){}
+try{
+  const isFld=a=>a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName||"");
+  const kbNav=h=>{const nv=document.getElementById("nav");if(nv)nv.style.visibility=h?"hidden":""};
+  document.addEventListener("focusin",e=>{if(isFld(e.target))kbNav(true)});
+  document.addEventListener("focusout",()=>{setTimeout(()=>{if(!isFld(document.activeElement))kbNav(false)},80)});
+  if(window.visualViewport){const vv=window.visualViewport;let kbBase=vv.height;
+    vv.addEventListener("resize",()=>{if(!isFld(document.activeElement)&&vv.height>kbBase*0.9)kbBase=vv.height;
+      if(vv.height<kbBase*0.75)kbNav(true);else if(vv.height>kbBase*0.9&&!isFld(document.activeElement))kbNav(false)})}
+}catch(_){}
 try{const c=JSON.parse(localStorage.getItem("lastUser")||"null");if(c&&c.email&&c.uid){tmark("shown from saved login");startSession({email:c.email,uid:c.uid})}}catch(_){}
 onAuthStateChanged(auth,u=>{
   tmark("login confirmed");
