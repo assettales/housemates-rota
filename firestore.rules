@@ -26,15 +26,13 @@ service cloud.firestore {
     }
     function isDate(x) { return x is string && x.matches('^\\d{4}-\\d{2}-\\d{2}$'); }
 
-    // Membership: provisioned by the owner; remaining names need a one-time invite code.
+    // Membership: one of the 9 housemate names, first come first served (create-only, never changed).
     match /claims/{s} {
       allow read: if false;
       allow create: if signedIn() && s == mySlug()
-        && request.resource.data.keys().hasOnly(['name','uid','code'])
+        && request.resource.data.keys().hasOnly(['name','uid'])
         && request.resource.data.name == canonical(s)
-        && request.resource.data.uid == request.auth.uid
-        && exists(/databases/$(database)/documents/invites/$(s))
-        && get(/databases/$(database)/documents/invites/$(s)).data.code == request.resource.data.code;
+        && request.resource.data.uid == request.auth.uid;
       allow update, delete: if false;
     }
     match /invites/{s} { allow read, write: if false; }
