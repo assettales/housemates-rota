@@ -409,7 +409,6 @@ function viewAuth(){
   if(authMode==="new"){
     h+=`<input type="hidden" id="an" value="${pickedName}"><button class="picker" id="pick" type="button"><span>${pickedName||tx("Choose your name")}</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>`;
     h+=`<input id="au" type="text" placeholder="${tx("Create a username")}" dir="auto" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20">`;
-    h+=`<input id="ac" type="text" placeholder="${tx("Invite code")}" dir="ltr" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20">`;
     h+=`${pwf("ap",tx("Create a password (8+ characters)"),"new-password")}`;
     h+=`${pwf("ap2",tx("Repeat password"),"new-password")}`;
   }else{
@@ -443,9 +442,8 @@ async function doAuth(){
   const g=id=>{const e=document.getElementById(id);return e?e.value:""};
   const pw=g("ap");err="";
   if(authMode==="new"){
-    const n=g("an"),u=g("au").trim(),code=g("ac").trim();
+    const n=g("an"),u=g("au").trim();
     if(!n){err=tx("Choose your name.");render();return}
-    if(!code){err=tx("You need an invite code for that name. Ask Shloime.");render();return}
     if(!userOk(u)){err=tx("Username: 3 to 20 letters, numbers, dot, dash or underscore.");render();return}
     if(NAMES.some(x=>slug(x)===slug(u)||x.toLowerCase()===u.toLowerCase())||userTaken(u)){err=tx("That username is taken. Pick another.");render();return}
     if(pw.length<8){err=tx("Password must be at least 8 characters.");render();return}
@@ -453,8 +451,8 @@ async function doAuth(){
     busy=true;
     try{
       const cred=await createUserWithEmailAndPassword(auth,emailFor(n),pw);
-      try{const wb=writeBatch(db);wb.set(doc(db,"claims",slug(n)),{name:n,uid:cred.user.uid,code});wb.set(doc(db,"usernames",u.toLowerCase()),{slug:slug(n),createdAt:Date.now()});wb.set(doc(db,"logins",slug(n)),{username:u.toLowerCase(),uid:cred.user.uid,createdAt:Date.now()});await wb.commit()}
-      catch(e){try{await deleteUser(cred.user)}catch(_){}err=tx("Wrong invite code for that name, or that name or username was just taken.");busy=false;render();return}
+      try{const wb=writeBatch(db);wb.set(doc(db,"claims",slug(n)),{name:n,uid:cred.user.uid});wb.set(doc(db,"usernames",u.toLowerCase()),{slug:slug(n),createdAt:Date.now()});wb.set(doc(db,"logins",slug(n)),{username:u.toLowerCase(),uid:cred.user.uid,createdAt:Date.now()});await wb.commit()}
+      catch(e){try{await deleteUser(cred.user)}catch(_){}err=tx("That name or username was just taken. Pick another or sign in.");busy=false;render();return}
     }catch(e){
       err=e.code==="auth/email-already-in-use"?tx("This name already has a login. Use Sign in."):tx("Could not create the login: {0}",esc0(e.code||e.message));
     }
