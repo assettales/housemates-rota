@@ -287,7 +287,7 @@ function ratingHtml(t){
 }
 const tmrw=t=>{const n=fromNum(dayNum(t)+1),kk=kind(n);return kk==="shabbat"?tx("Shabbat"):kk==="everyone"?tx("Everyone"):full(assignee(n))};
 function waitPill(){const n=new Date(),m=(MARK_FROM-n.getHours())*60-n.getMinutes(),pct=Math.max(0,Math.min(100,100-m/(MARK_FROM*60)*100));
-  return `<div class="wC"><div class="wCt">&#128339; ${tx("Cleaning duty starts at {0}",fmtH(MARK_FROM))}</div><div class="bar"><div style="width:${pct}%"></div></div><div class="wCs"><span>${untilOpen()}</span><span>${tx("Tomorrow")}: ${tmrw(todayStr())}</span></div></div>`}
+  return `<div class="wC"><div class="wCt">&#128339; ${tx("Cleaning duty starts at {0}",fmtH(MARK_FROM))}</div><div class="bar"><div style="width:${pct}%"></div></div></div>`}
 function viewToday(){
   const t=todayStr(),k=kind(t),who=assignee(t),done=isDone(t),mine=k==="single"&&who===me;
   const sf=days[t]&&days[t].swappedFrom;
