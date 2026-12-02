@@ -139,7 +139,9 @@ service cloud.firestore {
     match /feedback/{f} {
       allow read: if member() && (mySlug() == 'shloimes' || resource.data.get('uid', '') == request.auth.uid);
       allow create: if member() && (
-          (request.resource.data.keys().hasOnly(['uid','kind','text','createdAt','build','name'])
+          (request.resource.data.keys().hasOnly(['uid','kind','text','createdAt','build','name','shot','logs'])
+            && (!('shot' in request.resource.data) || (request.resource.data.shot is string && request.resource.data.shot.size() <= 450000 && request.resource.data.shot.matches('data:image/jpeg;base64,.*')))
+            && (!('logs' in request.resource.data) || (request.resource.data.logs is string && request.resource.data.logs.size() <= 20000))
             && request.resource.data.uid == request.auth.uid
             && (!('name' in request.resource.data) || request.resource.data.name == myName())
             && request.resource.data.createdAt == request.time)
