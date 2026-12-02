@@ -679,8 +679,12 @@ setTimeout(()=>checkUpdate(false),2000);
 setTimeout(()=>{if(me)reportApp()},6000);
 let sessUid=null;
 function clearSession(){unsubs.forEach(f=>f());unsubs=[];sessUid=null;user=null;me="";authReady=true;days={};swaps=[];people={};fbList=[];fbMsgs=[];peopleLoaded=false;daysLoaded=false;daysNet=false}
+const loadCache=()=>{try{const cd=JSON.parse(localStorage.getItem("cr_days")||"null");if(cd&&Object.keys(cd).length){days=cd;daysLoaded=true}}catch(e){}
+  try{const cs=JSON.parse(localStorage.getItem("cr_swaps")||"null");if(cs&&cs.length)swaps=cs}catch(e){}
+  try{const cp=JSON.parse(localStorage.getItem("cr_profiles")||"null");if(cp&&Object.keys(cp).length)profiles=cp}catch(e){}
+  try{const cm=JSON.parse(localStorage.getItem("cr_me_"+slug(me))||"null");if(cm){people[slug(me)]=cm;peopleLoaded=true}}catch(e){}};
 function startSession(u){
-  unsubs.forEach(f=>f());unsubs=[];tab="today";if(fbResume){fbResume=false;tab="set";settingsPage="feedback";console.log("fb: resumed feedback form after restart")}user=u;me=nameFromEmail(u.email);sessUid=u.uid;authReady=true;days={};swaps=[];people={};peopleLoaded=false;daysLoaded=false;daysNet=false;setTimeout(()=>{if(!daysNet){daysLoaded=true;renderSoon()}},5000);
+  unsubs.forEach(f=>f());unsubs=[];tab="today";if(fbResume){fbResume=false;tab="set";settingsPage="feedback";console.log("fb: resumed feedback form after restart")}user=u;me=nameFromEmail(u.email);sessUid=u.uid;authReady=true;days={};swaps=[];people={};peopleLoaded=false;daysLoaded=false;daysNet=false;loadCache();setTimeout(()=>{if(!daysNet){daysLoaded=true;renderSoon()}},5000);
   render();saveLang();setTimeout(pollTap,1000);setTimeout(pollTap,3500);
   if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()){hookFg();if(pushState!=="on"&&localStorage.getItem("pushOn")!=="0")setTimeout(enablePush,1500)}
   // A new sign-up creates its name claim a moment after the login. Listeners started before the claim
@@ -695,13 +699,13 @@ function startSession(u){
     };
     go();
   };
-  listen("days",s=>{if(!(s.metadata&&s.metadata.fromCache)){daysLoaded=true;daysNet=true}else if(s.size>0)daysLoaded=true;days={};tmark("days",s.metadata&&s.metadata.fromCache?" (saved copy)":" (network)");s.forEach(d=>days[d.id]=d.data());renderSoon()});
-  listen("swaps",s=>{swaps=s.docs.map(d=>({id:d.id,...d.data()}));renderSoon()});
+  listen("days",s=>{if(!(s.metadata&&s.metadata.fromCache)){daysLoaded=true;daysNet=true}else if(s.size>0)daysLoaded=true;days={};tmark("days",s.metadata&&s.metadata.fromCache?" (saved copy)":" (network)");s.forEach(d=>days[d.id]=d.data());try{localStorage.setItem("cr_days",JSON.stringify(days))}catch(e){}renderSoon()});
+  listen("swaps",s=>{swaps=s.docs.map(d=>({id:d.id,...d.data()}));try{localStorage.setItem("cr_swaps",JSON.stringify(swaps))}catch(e){}renderSoon()});
   {const go=()=>{if(!alive)return;let un=()=>{};const ref=me==="Shloime S."?collection(db,"feedback"):query(collection(db,"feedback"),where("uid","==",u.uid));
     un=onSnapshot(ref,s=>{fbList=s.docs.map(d=>({id:d.id,...d.data()}));if(settingsPage==="thread"&&tab==="set")markThreadSeen(openThread);renderSoon()},e=>{un();if(alive)setTimeout(go,3000)});unsubs.push(()=>un())};go()}
   {const go=()=>{if(!alive)return;let un=()=>{};const ref=me==="Shloime S."?collection(db,"fbmsgs"):query(collection(db,"fbmsgs"),where("uid","==",u.uid));
     un=onSnapshot(ref,s=>{fbMsgs=s.docs.map(d=>({id:d.id,...d.data()}));if(settingsPage==="thread"&&tab==="set")markThreadSeen(openThread);renderSoon()},e=>{un();if(alive)setTimeout(go,3000)});unsubs.push(()=>un())};go()}
-  listen("profiles",s=>{profiles={};s.forEach(d=>profiles[d.id]=d.data());renderSoon()});
+  listen("profiles",s=>{profiles={};s.forEach(d=>profiles[d.id]=d.data());try{localStorage.setItem("cr_profiles",JSON.stringify(profiles))}catch(e){}renderSoon()});
   const listenDoc=(id,cb)=>{
     const go=()=>{
       if(!alive)return;
@@ -711,7 +715,7 @@ function startSession(u){
     };
     go();
   };
-  listenDoc("people/"+slug(me),d=>{people={};if(d.exists())people[d.id]=d.data();peopleLoaded=true;tmark("people",d.metadata&&d.metadata.fromCache?" (saved copy)":" (network)");renderSoon()});
+  listenDoc("people/"+slug(me),d=>{people={};if(d.exists())people[d.id]=d.data();peopleLoaded=true;try{localStorage.setItem("cr_me_"+slug(me),JSON.stringify(people[slug(me)]||{}))}catch(e){}tmark("people",d.metadata&&d.metadata.fromCache?" (saved copy)":" (network)");renderSoon()});
 }
 // Firebase only reports the saved login after a network check, which can take very long on a slow
 // or filtered connection. Show the app at once from the last known login; the real result corrects it.
