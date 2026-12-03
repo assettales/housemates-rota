@@ -43,3 +43,24 @@ export const fallbackAsk=lg=>lg==="he"
 export const fallbackHandoff=lg=>lg==="he"
   ?"מעולה, תודה! העברתי את זה לצוות והם מכאן מטפלים בזה."
   :"Great, thanks! I passed it to the team and they will take it from here.";
+
+// Readable one-line rendering of a guided (#R#) report, for push notifications and summaries.
+const CATS={today:["Today / clean day","היום / יום הניקיון"],rota:["Calendar / rota","לוח שנה / סידור תורנויות"],swaps:["Swaps","החלפות"],notif:["Notifications","התראות"],settings:["Settings","הגדרות"],other:["Something else","משהו אחר"]};
+const SEVS={minor:["Minor inconvenience","מטרד קטן"],broken:["Something isn't working properly","משהו לא עובד כמו שצריך"],cantuse:["I can't use an important part of the app","אי אפשר להשתמש בחלק חשוב מהאפליקציה"]};
+export function describeGuided(t,lg){
+  if(!isGuided(t))return null;
+  const i=t.indexOf("\n");
+  const head=i<0?t.slice(3):t.slice(3,i);
+  const desc=i<0?"":t.slice(i+1).trim();
+  let j={};try{j=JSON.parse(decodeURIComponent(head))}catch(e){}
+  const he=lg==="he";
+  const kind=j.k==="f"?(he?"הצעת תכונה":"Feature suggestion"):(he?"דיווח באג":"Bug report");
+  const bits=[];
+  if(j.c&&CATS[j.c])bits.push(CATS[j.c][he?1:0]);
+  if(j.s&&SEVS[j.s])bits.push(SEVS[j.s][he?1:0]);
+  let out=kind+(bits.length?" ("+bits.join(", ")+")":"");
+  if(j.w)out+=" - "+String(j.w).trim();
+  if(desc)out+=": "+desc;
+  return out;
+}
+export const displayText=(t,lg)=>describeGuided(t,lg)||String(t||"");

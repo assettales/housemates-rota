@@ -2,7 +2,7 @@ import admin from "firebase-admin";
 import webpush from "web-push";
 import crypto from "crypto";
 import {NAMES,slug,fromNum,dayNum,dowOf,baseAssignee,kind,RATING,tallyRatings} from "../docs/rota.js";
-import {isGuided,convoSystem,ackSystem,parseConvo,fallbackAsk,fallbackHandoff} from "./convo.mjs";
+import {isGuided,convoSystem,ackSystem,parseConvo,fallbackAsk,fallbackHandoff,displayText} from "./convo.mjs";
 
 const DRY=process.env.DRY==="1";
 admin.initializeApp({credential:admin.credential.cert(JSON.parse(process.env.FIREBASE_SA))});
@@ -283,7 +283,7 @@ try{
     }
     if(!DRY)await d.ref.set({reply,replyAt:Date.now(),seen:true,...extra},{merge:true});
     log("feedback acknowledged",tag(who.slug),f.kind);
-    await sendTo(["Shloime S."],l=>({title:"Clean Rota",body:(l==="he"?"משוב חדש מ":"New feedback from ")+first+": "+snip.slice(0,60),data:{type:"feedback",fid:d.id}}));
+    await sendTo(["Shloime S."],l=>({title:"Clean Rota",body:(l==="he"?"משוב חדש מ":"New feedback from ")+first+": "+displayText(rawText,l).replace(/\s+/g," ").trim().slice(0,60),data:{type:"feedback",fid:d.id}}));
     await sendTo([who.name],l=>({title:"Clean Rota",body:(l==="he"?"תשובה מהצוות: ":"Reply from the team: ")+reply.slice(0,80),data:{type:"feedback",fid:d.id}}));
   }
   // Follow-ups: each new user message in a thread gets a team (AI) reply in context, unless the owner already replied after it.
