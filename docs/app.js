@@ -67,7 +67,7 @@ const emailFor=n=>slug(n)+"@cleanrota.app";
 const nameFromEmail=e=>NAMES.find(n=>slug(n)===(e||"").split("@")[0])||"";
 
 function assignee(s){const o=days[s]&&days[s].assignee;return o||baseAssignee(s)}
-const MARK_FROM=16,BLINK_HOUR=16;const esc0=x=>String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));const isLate=()=>new Date().getHours()>=BLINK_HOUR;const markOpen=()=>new Date(Date.now()-8*3600*1000).getHours()>=MARK_FROM-8;
+const MARK_FROM=13,BLINK_HOUR=16;const esc0=x=>String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));const isLate=()=>new Date().getHours()>=BLINK_HOUR;const markOpen=()=>new Date(Date.now()-8*3600*1000).getHours()>=MARK_FROM-8;
 const untilOpen=()=>{const n=new Date(Date.now()-8*3600*1000),m=(MARK_FROM-8-n.getHours())*60-n.getMinutes();const h=Math.floor(m/60),mm=m%60;return h>0?tx("in {0} h {1} min",h,mm):tx("in {0} min",mm)};
 const isDone=s=>!!(days[s]&&days[s].done);
 
